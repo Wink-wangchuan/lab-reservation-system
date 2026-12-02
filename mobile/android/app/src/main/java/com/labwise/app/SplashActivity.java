@@ -2,9 +2,11 @@ package com.labwise.app;
 
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
+import android.graphics.drawable.GradientDrawable;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,9 +26,9 @@ import androidx.core.view.WindowInsetsControllerCompat;
  * 启动画面：全屏静音播放 {@code res/raw/splash_video.mp4}（9:16 竖版品牌动画），
  * 播放结束后进入 {@link MainActivity}（协议页或主界面由 MainActivity 自行决定）。
  *
- * <p>比例自适应：用 {@link TextureView} + 矩阵变换做「等比铺满 + 居中裁切」（center-crop），
- * 不拉伸变形；在 19.5:9、20:9 等更长屏幕上也不会出现上下黑边。
- * 设备横竖屏切换时会重新计算。</p>
+ * <p>比例自适应：竖屏用 {@code splash_video}（9:20）等比铺满居中裁切，横屏/平板用
+ * {@code splash_video_land}（16:10）完整显示；矩阵按「先还原 TextureView 的拉伸、再统一缩放」
+ * 计算，保证像素为正方形，不会出现被压扁的 Logo。</p>
  *
  * <p>播放失败、视频异常或用户点击画面时立即跳过；
  * 另设最长展示时间兜底，避免任何情况下卡在启动页。</p>
@@ -37,8 +39,6 @@ public class SplashActivity extends AppCompatActivity implements TextureView.Sur
     private static final long MAX_SPLASH_MS = 9000;
     /** 最短展示时间，避免解码失败时品牌画面一闪而过 */
     private static final long MIN_SPLASH_MS = 1200;
-    /** 与视频边缘渐变接近的底色，裁切/首帧未就绪时不会出现突兀黑边 */
-    private static final int BG_COLOR = Color.parseColor("#E3E8F7");
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable timeoutTask = this::finishSplash;
@@ -47,6 +47,9 @@ public class SplashActivity extends AppCompatActivity implements TextureView.Sur
     private MediaPlayer player;
     private int videoWidth;
     private int videoHeight;
+    /** 横屏（平板 / 横置手机）时使用独立的横版素材，并改为完整显示 */
+    private boolean landscape;
+    private int videoRes;
 
     private long startedAt;
     private boolean finished;
@@ -57,8 +60,15 @@ public class SplashActivity extends AppCompatActivity implements TextureView.Sur
         startedAt = System.currentTimeMillis();
         setupFullscreen();
 
+        landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        videoRes = landscape ? R.raw.splash_video_land : R.raw.splash_video;
+
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(BG_COLOR);
+        // 与素材渐变接近的底色：横版在 4:3/16:9 屏上会留边，用渐变过渡避免出现硬色块
+        root.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFFE3E8F8, 0xFFDFE2F6, 0xFFE7E3F8}));
         root.setOnClickListener(v -> finishSplash());
 
         videoView = new TextureView(this);
@@ -88,7 +98,7 @@ public class SplashActivity extends AppCompatActivity implements TextureView.Sur
 
     private void startVideo(SurfaceTexture surfaceTexture) {
         try {
-            AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.splash_video);
+            AssetFileDescriptor afd = getResources().openRawResourceFd(videoRes);
             player = new MediaPlayer();
             player.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             afd.close();
@@ -100,6 +110,11 @@ public class SplashActivity extends AppCompatActivity implements TextureView.Sur
                 applyCoverTransform();
             });
             player.setOnPreparedListener(mp -> {
+                // 部分机型不会回调 onVideoSizeChanged，这里再兜底取一次尺寸
+                if (videoWidth <= 0 || videoHeight <= 0) {
+                    videoWidth = mp.getVideoWidth();
+                    videoHeight = mp.getVideoHeight();
+                }
                 applyCoverTransform();
                 mp.start();
             });
@@ -115,11 +130,20 @@ public class SplashActivity extends AppCompatActivity implements TextureView.Sur
     }
 
     /**
-     * 等比铺满并居中裁切：取横纵缩放比的较大值，围绕视图中心缩放，
-     * 超出部分被裁掉——保持画面不变形，同时铺满任意长宽比的屏幕。
+     * 计算画面缩放矩阵。
+     *
+     * <p>TextureView 默认会把视频缓冲直接拉伸到控件大小，所以矩阵不能只写一个等比系数，
+     * 必须先把这次拉伸还原，再按统一像素尺寸缩放，否则会出现「Logo 被压扁 / 拉宽」。
+     * 竖版素材按 cover（铺满裁切），横版素材按 contain（完整显示）处理。</p>
      */
     private void applyCoverTransform() {
-        if (videoView == null || videoWidth <= 0 || videoHeight <= 0) {
+        int vw = videoWidth;
+        int vh = videoHeight;
+        if ((vw <= 0 || vh <= 0) && player != null) {
+            vw = player.getVideoWidth();
+            vh = player.getVideoHeight();
+        }
+        if (videoView == null || vw <= 0 || vh <= 0) {
             return;
         }
         int viewWidth = videoView.getWidth();
@@ -127,9 +151,14 @@ public class SplashActivity extends AppCompatActivity implements TextureView.Sur
         if (viewWidth <= 0 || viewHeight <= 0) {
             return;
         }
-        float scale = Math.max((float) viewWidth / videoWidth, (float) viewHeight / videoHeight);
+        float fitX = (float) viewWidth / vw;
+        float fitY = (float) viewHeight / vh;
+        // 每个视频像素在屏幕上的占位：cover 取较大值，contain 取较小值
+        float pixel = landscape ? Math.min(fitX, fitY) : Math.max(fitX, fitY);
+        float scaleX = pixel * vw / viewWidth;
+        float scaleY = pixel * vh / viewHeight;
         Matrix matrix = new Matrix();
-        matrix.setScale(scale, scale, viewWidth / 2f, viewHeight / 2f);
+        matrix.setScale(scaleX, scaleY, viewWidth / 2f, viewHeight / 2f);
         videoView.setTransform(matrix);
     }
 
