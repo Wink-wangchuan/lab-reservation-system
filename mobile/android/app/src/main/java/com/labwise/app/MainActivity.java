@@ -43,7 +43,9 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.Signature;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -276,43 +278,55 @@ public class MainActivity extends BridgeActivity {
                 return;
             }
             File apk = new File(dir, "LabWise-" + info.version + ".apk");
-            Exception error = null;
-            try {
-                downloadApk(info.url, apk, progress, canceled);
-            } catch (Exception e) {
-                error = e;
+            // 弱网/Tailscale 中继下很容易拿到被截断的文件：下载 + 长度校验 + SHA-256 全链路重试两次
+            List<String> urls = new ArrayList<>();
+            urls.add(info.url);
+            if (info.fallbackUrl != null && !info.fallbackUrl.isEmpty()
+                    && !urls.contains(info.fallbackUrl)) {
+                urls.add(info.fallbackUrl);
             }
-            if (error != null && !canceled.get() && info.fallbackUrl != null && !info.fallbackUrl.isEmpty()) {
-                Log.w(TAG, "服务器下载失败，回退 GitHub：" + error.getMessage());
-                error = null;
-                try {
-                    downloadApk(info.fallbackUrl, apk, progress, canceled);
-                } catch (Exception e) {
-                    error = e;
+            boolean verified = false;
+            String lastError = null;
+            outer:
+            for (int attempt = 0; attempt < 2 && !verified; attempt++) {
+                for (String url : urls) {
+                    if (canceled.get()) {
+                        break outer;
+                    }
+                    try {
+                        if (apk.exists() && !apk.delete() && apk.exists()) {
+                            throw new IOException("无法清理上次的安装包");
+                        }
+                        runOnUiThread(() -> progress.setIndeterminate(true));
+                        downloadApk(url, apk, progress, canceled);
+                        if (info.size > 0 && apk.length() != info.size) {
+                            throw new IOException("下载不完整（" + apk.length() + "/" + info.size + " 字节）");
+                        }
+                        if (info.sha256 != null && !info.sha256.isEmpty()
+                                && !sha256(apk).equalsIgnoreCase(info.sha256)) {
+                            throw new IOException("安装包 SHA-256 校验不通过");
+                        }
+                        verified = true;
+                        break outer;
+                    } catch (Exception e) {
+                        lastError = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                        Log.w(TAG, "下载更新包失败（第 " + (attempt + 1) + " 次，"
+                                + url + "）：" + lastError);
+                    }
                 }
             }
             if (canceled.get()) {
                 apk.delete();
                 return;
             }
-            if (error != null) {
-                final Exception failed = error;
+            if (!verified) {
+                apk.delete();
+                final String reason = lastError == null ? "网络异常" : lastError;
                 runOnUiThread(() -> {
                     progress.dismiss();
-                    toast("下载失败：" + (failed.getMessage() == null ? "网络异常" : failed.getMessage()));
+                    toast("更新包下载失败（" + reason + "），请检查网络后重试");
                 });
                 return;
-            }
-            if (info.sha256 != null && !info.sha256.isEmpty()) {
-                String actual = sha256(apk);
-                if (!actual.equalsIgnoreCase(info.sha256)) {
-                    apk.delete();
-                    runOnUiThread(() -> {
-                        progress.dismiss();
-                        toast("安装包校验失败，请重新下载");
-                    });
-                    return;
-                }
             }
             // 服务器清单必须验签通过；GitHub Releases 走 HTTPS 信任链，不要求本地签名
             if ("server".equals(info.source) && !verifyManifest(info)) {
@@ -339,6 +353,8 @@ public class MainActivity extends BridgeActivity {
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(30000);
             conn.setRequestProperty("User-Agent", "LabWise-Android");
+            // 禁止传输层压缩：二进制包被中间代理 gzip 后长度与内容都会变化
+            conn.setRequestProperty("Accept-Encoding", "identity");
             int code = conn.getResponseCode();
             if (code != 200) {
                 throw new IOException("HTTP " + code);
@@ -366,6 +382,10 @@ public class MainActivity extends BridgeActivity {
                         int percent = (int) (received * 100 / total);
                         runOnUiThread(() -> progress.setProgress(percent));
                     }
+                }
+                // 连接被中途掐断时 read 会直接返回 -1，必须自己比对字节数
+                if (total > 0 && received != total) {
+                    throw new IOException("连接中断，仅收到 " + received + "/" + total + " 字节");
                 }
             }
         } finally {

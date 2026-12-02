@@ -144,7 +144,9 @@ function showMessage(options) {
 function downloadFile(url, dest, onProgress, redirects = 5) {
   return new Promise((resolve, reject) => {
     const lib = url.startsWith('https:') ? https : http
-    const req = lib.get(url, { headers: { 'User-Agent': 'LabWise-Desktop' } }, (res) => {
+    const req = lib.get(url, {
+      headers: { 'User-Agent': 'LabWise-Desktop', 'Accept-Encoding': 'identity' }
+    }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode)) {
         const location = res.headers.location
         res.resume()
@@ -169,7 +171,14 @@ function downloadFile(url, dest, onProgress, redirects = 5) {
       })
       res.on('error', reject)
       out.on('error', reject)
-      out.on('finish', () => resolve({ received, total }))
+      out.on('finish', () => {
+        // 连接被中途断开时流会正常结束但字节数不足，必须显式比对
+        if (total > 0 && received !== total) {
+          reject(new Error(`连接中断，仅收到 ${received}/${total} 字节`))
+          return
+        }
+        resolve({ received, total })
+      })
       res.pipe(out)
     })
     req.on('error', reject)
@@ -262,19 +271,36 @@ async function downloadAndInstall(info) {
   const dest = path.join(dir, `LabWise-Setup-${info.version}.exe`)
   const progress = createProgressWindow(info.version)
   try {
-    try {
-      await downloadFile(info.url, dest, progress.send)
-    } catch (firstError) {
-      if (!info.fallbackUrl) throw firstError
-      console.warn('[更新] 服务器下载失败，回退 GitHub：', firstError.message)
-      await downloadFile(info.fallbackUrl, dest, progress.send)
-    }
-    if (info.sha256) {
-      const actual = await sha256File(dest)
-      if (actual.toLowerCase() !== info.sha256.toLowerCase()) {
-        fs.rmSync(dest, { force: true })
-        throw new Error('安装包校验失败，已删除下载文件')
+    // 弱网下容易拿到被截断的文件：下载 + 长度校验 + SHA-256 全链路重试两次
+    const urls = [info.url]
+    if (info.fallbackUrl && info.fallbackUrl !== info.url) urls.push(info.fallbackUrl)
+    let verified = false
+    let lastError = null
+    for (let attempt = 0; attempt < 2 && !verified; attempt++) {
+      for (const url of urls) {
+        try {
+          fs.rmSync(dest, { force: true })
+          await downloadFile(url, dest, progress.send)
+          if (info.size && fs.statSync(dest).size !== Number(info.size)) {
+            throw new Error('下载不完整')
+          }
+          if (info.sha256) {
+            const actual = await sha256File(dest)
+            if (actual.toLowerCase() !== info.sha256.toLowerCase()) {
+              throw new Error('安装包校验不通过')
+            }
+          }
+          verified = true
+          break
+        } catch (err) {
+          lastError = err
+          console.warn(`[更新] 第 ${attempt + 1} 次下载失败（${url}）：`, err.message)
+        }
       }
+    }
+    if (!verified) {
+      fs.rmSync(dest, { force: true })
+      throw lastError || new Error('下载失败')
     }
     // 服务器清单必须验签通过：SHA-256 与清单同源，单独使用时服务器被攻破即可同时篡改
     if (info.source === 'server' && !verifyManifest(info)) {
