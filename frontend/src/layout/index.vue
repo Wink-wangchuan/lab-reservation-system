@@ -97,7 +97,7 @@
     <div class="layout-body">
       <!-- 桌面侧边导航 -->
       <aside class="sidebar glass-card">
-        <SideMenu :menus="menus" :active="activeMenu" :collapse="collapseNav" />
+        <SideMenu :menus="menus" :groups="navGroups" :active="activeMenu" :collapse="collapseNav" />
       </aside>
 
       <!-- 内容区 -->
@@ -124,7 +124,7 @@
         </div>
         <div class="brand-title">智慧实验室预约</div>
       </div>
-      <SideMenu :menus="menus" :active="activeMenu" @click="drawerVisible = false" />
+      <SideMenu :menus="menus" :groups="navGroups" :active="activeMenu" @click="drawerVisible = false" />
     </el-drawer>
 
     <!-- 新消息浮层（未授权系统通知时的页面内提示） -->
@@ -283,30 +283,39 @@ function trackWidth() {
   winW.value = window.innerWidth
 }
 
+// 菜单分组：管理员端菜单项较多，按业务折叠成 5 组；菜单少于 9 项时仍用扁平列表
+const menuGroups = [
+  { key: 'workbench', title: '工作台', icon: 'Grid' },
+  { key: 'reservation', title: '预约与签到', icon: 'Calendar' },
+  { key: 'lab', title: '实验室与设备', icon: 'OfficeBuilding' },
+  { key: 'system', title: '系统管理', icon: 'Setting' },
+  { key: 'personal', title: '个人', icon: 'User' }
+]
+
 // 菜单定义（perms 命中任意一项即可见，* 代表全部权限）
 const menuDefs = [
-  { path: '/dashboard', title: '数据驾驶舱', icon: 'DataAnalysis', perms: ['statistics:view'] },
-  { path: '/board', title: '实时占用看板', icon: 'Odometer', perms: ['lab:board:view'] },
-  { path: '/reservation/apply', title: '预约申请', icon: 'Calendar', perms: ['reservation:submit'] },
-  { path: '/reservation/list', title: '预约管理', icon: 'Tickets', perms: ['reservation:list'] },
-  { path: '/checkin/mine', title: '我的签到', icon: 'Stamp', perms: ['checkin:mine'] },
-  { path: '/checkin/verify', title: '签到核销', icon: 'CircleCheck', perms: ['checkin:verify'] },
-  { path: '/lab/info', title: '实验室管理', icon: 'OfficeBuilding', perms: ['system:lab:list'] },
-  { path: '/lab/slot', title: '开放时段配置', icon: 'Timer', perms: ['system:lab:slotConfig'] },
-  { path: '/lab/schedule', title: '实验室周日程', icon: 'Calendar', always: true },
-  { path: '/device/list', title: '设备台账', icon: 'Monitor', perms: ['system:device:list'] },
-  { path: '/device/repair', title: '报修闭环', icon: 'Tools', perms: ['device:repair:list', 'device:repair:submit'] },
-  { path: '/notice', title: '消息中心', icon: 'Bell', perms: ['notice:mine', 'notice:list'] },
-  { path: '/system/user', title: '用户管理', icon: 'User', perms: ['system:user:list'] },
-  { path: '/system/role', title: '角色管理', icon: 'Avatar', perms: ['system:role:list'] },
-  { path: '/system/permission', title: '权限管理', icon: 'Lock', perms: ['system:role:list'] },
-  { path: '/system/operlog', title: '操作日志', icon: 'Document', perms: ['system:operlog:list'] },
-  { path: '/system/knowledge', title: 'AI 知识库', icon: 'AiKnowledgeIcon', perms: ['system:knowledge:manage'] },
-  { path: '/system/setting', title: '系统设置', icon: 'Setting', perms: ['system:config:manage'] },
-  { path: '/system/announcement', title: '系统公告', icon: 'BellFilled', perms: ['system:announcement:manage'] },
-  { path: '/system/data-scope', title: '数据权限', icon: 'Lock', perms: ['system:user:edit'] },
-  { path: '/ai', title: 'AI 助手', icon: 'ChatDotRound', always: true },
-  { path: '/profile', title: '个人中心', icon: 'UserFilled', always: true }
+  { path: '/dashboard', title: '数据驾驶舱', icon: 'DataAnalysis', group: 'workbench', perms: ['statistics:view'] },
+  { path: '/board', title: '实时占用看板', icon: 'Odometer', group: 'workbench', perms: ['lab:board:view'] },
+  { path: '/ai', title: 'AI 助手', icon: 'ChatDotRound', group: 'workbench', always: true },
+  { path: '/reservation/apply', title: '预约申请', icon: 'Calendar', group: 'reservation', perms: ['reservation:submit'] },
+  { path: '/reservation/list', title: '预约管理', icon: 'Tickets', group: 'reservation', perms: ['reservation:list'] },
+  { path: '/checkin/mine', title: '我的签到', icon: 'Stamp', group: 'reservation', perms: ['checkin:mine'] },
+  { path: '/checkin/verify', title: '签到核销', icon: 'CircleCheck', group: 'reservation', perms: ['checkin:verify'] },
+  { path: '/lab/info', title: '实验室管理', icon: 'OfficeBuilding', group: 'lab', perms: ['system:lab:list'] },
+  { path: '/lab/slot', title: '开放时段配置', icon: 'Timer', group: 'lab', perms: ['system:lab:slotConfig'] },
+  { path: '/lab/schedule', title: '实验室周日程', icon: 'Calendar', group: 'lab', always: true },
+  { path: '/device/list', title: '设备台账', icon: 'Monitor', group: 'lab', perms: ['system:device:list'] },
+  { path: '/device/repair', title: '报修闭环', icon: 'Tools', group: 'lab', perms: ['device:repair:list', 'device:repair:submit'] },
+  { path: '/system/user', title: '用户管理', icon: 'User', group: 'system', perms: ['system:user:list'] },
+  { path: '/system/role', title: '角色管理', icon: 'Avatar', group: 'system', perms: ['system:role:list'] },
+  { path: '/system/permission', title: '权限管理', icon: 'Lock', group: 'system', perms: ['system:role:list'] },
+  { path: '/system/operlog', title: '操作日志', icon: 'Document', group: 'system', perms: ['system:operlog:list'] },
+  { path: '/system/knowledge', title: 'AI 知识库', icon: 'AiKnowledgeIcon', group: 'system', perms: ['system:knowledge:manage'] },
+  { path: '/system/setting', title: '系统设置', icon: 'Setting', group: 'system', perms: ['system:config:manage'] },
+  { path: '/system/announcement', title: '系统公告', icon: 'BellFilled', group: 'system', perms: ['system:announcement:manage'] },
+  { path: '/system/data-scope', title: '数据权限', icon: 'Lock', group: 'system', perms: ['system:user:edit'] },
+  { path: '/notice', title: '消息中心', icon: 'Bell', group: 'personal', perms: ['notice:mine', 'notice:list'] },
+  { path: '/profile', title: '个人中心', icon: 'UserFilled', group: 'personal', always: true }
 ]
 
 // 按权限过滤菜单
@@ -314,6 +323,15 @@ const menus = computed(() => {
   const perms = userStore.permissions || []
   return menuDefs.filter((m) => m.always || perms.includes('*')
     || m.perms.some((p) => perms.includes(p)))
+})
+
+// 分组结构：少于 9 项时不分组（学生 / 教师菜单本身很短）
+const navGroups = computed(() => {
+  const visible = menus.value
+  if (visible.length < 9) return []
+  return menuGroups
+    .map((g) => ({ ...g, items: visible.filter((m) => m.group === g.key) }))
+    .filter((g) => g.items.length > 0)
 })
 
 const activeMenu = computed(() => route.path || '/board')
