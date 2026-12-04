@@ -87,7 +87,6 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-import echarts from '@/utils/echarts'
 import { isDark } from '@/utils/theme'
 import { useUserStore } from '@/store/user'
 import StatCard from './components/StatCard.vue'
@@ -190,8 +189,12 @@ const rawStatus = ref([])
 const rawHot = ref([])
 const rawType = ref([])
 
+// ECharts 只在图表组件内异步加载；这里用纯对象描述渐变，避免把 echarts 提前拉进本页依赖
 function gradient(colors) {
-  return new echarts.graphic.LinearGradient(0, 0, 1, 0, colors)
+  const colorStops = colors.map((item, index) => (typeof item === 'string'
+    ? { offset: colors.length === 1 ? 0 : index / (colors.length - 1), color: item }
+    : item))
+  return { type: 'linear', x: 0, y: 0, x2: 1, y2: 0, colorStops }
 }
 
 function rebuildCharts() {
@@ -283,10 +286,17 @@ function buildTrend(trend) {
       lineStyle: { width: 3, color: '#5b8cff' },
       itemStyle: { color: '#5b8cff', borderColor: p.symbolBorder, borderWidth: 2 },
       areaStyle: {
-        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: 'rgba(91,140,255,0.32)' },
-          { offset: 1, color: 'rgba(91,140,255,0.02)' }
-        ])
+        color: {
+          type: 'linear',
+          x: 0,
+          y: 0,
+          x2: 0,
+          y2: 1,
+          colorStops: [
+            { offset: 0, color: 'rgba(91,140,255,0.32)' },
+            { offset: 1, color: 'rgba(91,140,255,0.02)' }
+          ]
+        }
       }
     }]
   }

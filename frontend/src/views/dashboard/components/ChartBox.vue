@@ -15,7 +15,6 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import echarts from '@/utils/echarts'
 
 const props = defineProps({
   title: String,
@@ -27,23 +26,31 @@ const props = defineProps({
 const chartRef = ref(null)
 let chart = null
 let ro = null
+// ECharts 体积较大（gzip 约 180KB），改为进入仪表盘后再异步加载，
+// 登录页等其它页面无需为它付出首屏开销
+let echartsPromise = null
+let renderToken = 0
+
+function loadEcharts() {
+  if (!echartsPromise) {
+    echartsPromise = import('@/utils/echarts').then((m) => m.default || m)
+  }
+  return echartsPromise
+}
 
 // 容器尚无尺寸时初始化，ECharts 会告警 "Can't get DOM width or height"，
 // 故等容器具备宽高后再 init；未就绪时由 ResizeObserver 触发重试
-function ensureChart() {
-  if (!chartRef.value) return null
+async function render() {
+  const dom = chartRef.value
+  if (!dom || !dom.clientWidth || !dom.clientHeight) return
+  const token = ++renderToken
+  const echarts = await loadEcharts()
+  // 异步加载期间组件可能已卸载或重绘，丢弃过期结果
+  if (token !== renderToken || !chartRef.value || !chartRef.value.isConnected) return
   if (!chart) {
-    const { clientWidth, clientHeight } = chartRef.value
-    if (!clientWidth || !clientHeight) return null
     chart = echarts.init(chartRef.value)
   }
-  return chart
-}
-
-function render() {
-  const instance = ensureChart()
-  if (!instance) return
-  instance.setOption(props.option, true)
+  chart.setOption(props.option, true)
 }
 
 function onResize() {

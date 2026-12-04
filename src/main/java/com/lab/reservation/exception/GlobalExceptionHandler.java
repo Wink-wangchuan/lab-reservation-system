@@ -146,7 +146,38 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     public Result<Void> handleException(Exception e) {
+        // 客户端断开连接（关页面 / SSE 被回收）会在写响应时抛 IOException，
+        // 属于正常现象，降级为 DEBUG，避免淹没真正的系统异常
+        if (isClientAbort(e)) {
+            log.debug("[客户端断开] {}", e.getMessage());
+            return Result.error(ResultCode.SYSTEM_ERROR);
+        }
         log.error("[系统异常] ", e);
         return Result.error(ResultCode.SYSTEM_ERROR);
+    }
+
+    private static final String[] CLIENT_ABORT_KEYWORDS = {
+            "断开的管道", "连接被对方重置", "Broken pipe", "Connection reset",
+            "ClientAbortException", "Connection aborted"
+    };
+
+    private static boolean isClientAbort(Throwable throwable) {
+        Throwable current = throwable;
+        while (current != null) {
+            String className = current.getClass().getName();
+            if (className.contains("ClientAbortException")) {
+                return true;
+            }
+            String message = current.getMessage();
+            if (message != null) {
+                for (String keyword : CLIENT_ABORT_KEYWORDS) {
+                    if (message.contains(keyword)) {
+                        return true;
+                    }
+                }
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 }

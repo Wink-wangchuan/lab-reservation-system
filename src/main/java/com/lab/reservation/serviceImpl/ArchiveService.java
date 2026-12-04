@@ -79,8 +79,8 @@ public class ArchiveService {
         LocalDateTime cutoff = LocalDateTime.now().minusDays(Math.max(1, operLogDays));
         List<Long> ids = jdbcTemplate.queryForList("""
                 SELECT id FROM sys_oper_log
-                 WHERE create_time < ?
-                 ORDER BY create_time ASC
+                 WHERE oper_time < ?
+                 ORDER BY oper_time ASC
                  LIMIT ?
                 """, Long.class, cutoff, BATCH);
         if (ids.isEmpty()) {
