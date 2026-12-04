@@ -96,6 +96,7 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { aiHistory, aiHistoryClear } from '@/api'
 import { streamChat } from '@/utils/sse'
+import { resolveAssetUrl } from '@/utils/request'
 import { useUserStore } from '@/store/user'
 
 const userStore = useUserStore()
@@ -279,7 +280,7 @@ const roleSub = computed(() => roleConfig[roleKey.value].sub)
 const examples = computed(() => pickedExamples.value)
 
 // 用户气泡头像使用当前登录用户自己的头像；未设置头像时回退为姓名末字
-const avatarSrc = computed(() => userStore.userInfo?.avatar || '')
+const avatarSrc = computed(() => resolveAssetUrl(userStore.userInfo?.avatar))
 const avatarText = computed(() => (userStore.userInfo?.realName || '我').slice(-1))
 
 const messages = ref([])

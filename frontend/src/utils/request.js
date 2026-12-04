@@ -10,6 +10,25 @@ const service = axios.create({
   timeout: 20000
 })
 
+/**
+ * 把后端返回的站内资源路径（如 /api/profile/avatar/1）解析为可直接访问的地址
+ *
+ * <p><img>/<el-avatar> 不会走 axios 的 baseURL，生产环境前后端分端口部署时
+ * 必须以 VITE_API_BASE 的 origin 拼接，否则请求会打到前端静态服务上。</p>
+ */
+export function resolveAssetUrl(path) {
+  if (!path) return ''
+  // 外链、data URI、blob 原样返回
+  if (/^(https?:)?\/\//i.test(path) || /^(data|blob):/i.test(path)) return path
+  const base = import.meta.env.VITE_API_BASE || '/api'
+  if (/^https?:\/\//i.test(base)) {
+    const origin = new URL(base).origin
+    if (path.startsWith('/api/')) return origin + path
+    return `${origin}/api${path.startsWith('/') ? path : `/${path}`}`
+  }
+  return path
+}
+
 // —— 请求拦截：附加 JWT ——
 service.interceptors.request.use(
   (config) => {

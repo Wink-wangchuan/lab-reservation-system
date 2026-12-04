@@ -91,6 +91,12 @@ const routes = [
         name: 'DeviceRepair',
         component: () => import('@/views/device/repair.vue'),
         meta: { title: '报修闭环', icon: 'Tools', perms: ['device:repair:list', 'device:repair:submit'] }
+      },
+      {
+        path: 'maintenance',
+        name: 'DeviceMaintenance',
+        component: () => import('@/views/device/maintenance.vue'),
+        meta: { title: '设备维保', icon: 'Tools', perms: ['device:maintenance:list'] }
       }
     ]
   },
@@ -187,6 +193,18 @@ const routes = [
         name: 'OperLog',
         component: () => import('@/views/system/operlog.vue'),
         meta: { title: '操作日志', icon: 'Document', perms: ['system:operlog:list'] }
+      },
+      {
+        path: 'loginlog',
+        name: 'LoginLog',
+        component: () => import('@/views/system/loginlog.vue'),
+        meta: { title: '登录日志', icon: 'Key', perms: ['system:loginlog:list'] }
+      },
+      {
+        path: 'online',
+        name: 'OnlineUser',
+        component: () => import('@/views/system/online.vue'),
+        meta: { title: '在线用户', icon: 'Connection', perms: ['system:online:list'] }
       },
       {
         path: 'knowledge',

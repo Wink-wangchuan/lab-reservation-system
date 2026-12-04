@@ -25,16 +25,24 @@ import com.lab.reservation.service.ProfileService;
 import com.lab.reservation.vo.ProfileStatsVO;
 import com.lab.reservation.vo.ProfileVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 个人中心服务实现
@@ -61,6 +69,19 @@ public class ProfileServiceImpl implements ProfileService {
     private final RedisTemplate<String, Object> redisTemplate;
     /** 令牌有效期：密码变更后吊销标记的存活时长需覆盖旧令牌的剩余有效期 */
     private final JwtProperties jwtProperties;
+
+    /** 上传根目录：默认工作目录下的 uploads，生产由 APP_UPLOAD_DIR 注入 */
+    @Value("${app.upload.dir:./uploads}")
+    private String uploadDir;
+
+    /** 头像大小上限 */
+    private static final long AVATAR_MAX_BYTES = 2 * 1024 * 1024L;
+
+    /** 允许的头像扩展名 */
+    private static final Set<String> AVATAR_EXTS = Set.of("jpg", "jpeg", "png", "webp");
+
+    /** 头像访问路径前缀（前端按接口地址解析为绝对地址） */
+    private static final String AVATAR_URL_PREFIX = "/api/profile/avatar/";
 
     @Override
     public ProfileVO detail() {
@@ -156,7 +177,92 @@ public class ProfileServiceImpl implements ProfileService {
         return vo;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String uploadAvatar(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "请选择要上传的图片");
+        }
+        if (file.getSize() > AVATAR_MAX_BYTES) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "头像大小不能超过 2MB");
+        }
+        String ext = resolveAvatarExt(file);
+        Long userId = SecurityUtil.getUserId();
+        Path dir = avatarDir();
+        try {
+            Files.createDirectories(dir);
+            // 先清理旧头像（扩展名可能不同），再写入新文件
+            try (Stream<Path> stream = Files.list(dir)) {
+                stream.filter(p -> p.getFileName().toString().startsWith(userId + "."))
+                        .forEach(p -> {
+                            try {
+                                Files.deleteIfExists(p);
+                            } catch (IOException ignored) {
+                                // 旧文件删除失败不影响新头像写入
+                            }
+                        });
+            }
+            file.transferTo(dir.resolve(userId + "." + ext).toFile());
+        } catch (IOException e) {
+            throw new BusinessException(ResultCode.SYSTEM_ERROR, "头像保存失败，请稍后重试");
+        }
+
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
+        }
+        String url = AVATAR_URL_PREFIX + userId;
+        user.setAvatar(url);
+        userMapper.updateById(user);
+        refreshLoginCache(userId);
+        return url;
+    }
+
+    @Override
+    public Path loadAvatar(Long userId) {
+        if (userId == null) {
+            return null;
+        }
+        Path dir = avatarDir();
+        if (!Files.isDirectory(dir)) {
+            return null;
+        }
+        try (Stream<Path> stream = Files.list(dir)) {
+            return stream.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().startsWith(userId + "."))
+                    .findFirst()
+                    .orElse(null);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     /* ==================== 辅助逻辑 ==================== */
+
+    private Path avatarDir() {
+        return Paths.get(uploadDir, "avatar").toAbsolutePath().normalize();
+    }
+
+    /**
+     * 解析头像扩展名：优先原始文件名，其次内容类型；都不合法则拒绝
+     */
+    private String resolveAvatarExt(MultipartFile file) {
+        String original = file.getOriginalFilename();
+        if (original != null && original.contains(".")) {
+            String ext = original.substring(original.lastIndexOf('.') + 1).toLowerCase();
+            if (AVATAR_EXTS.contains(ext)) {
+                return "jpeg".equals(ext) ? "jpg" : ext;
+            }
+        }
+        String contentType = file.getContentType();
+        if (contentType != null) {
+            String lower = contentType.toLowerCase();
+            if (lower.contains("png")) return "png";
+            if (lower.contains("webp")) return "webp";
+            if (lower.contains("jpeg") || lower.contains("jpg")) return "jpg";
+        }
+        throw new BusinessException(ResultCode.PARAM_ERROR, "头像仅支持 JPG/PNG/WEBP 格式");
+    }
 
     /**
      * 重新装配登录用户主体并回写 Redis，沿用原缓存剩余 TTL

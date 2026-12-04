@@ -109,6 +109,8 @@ public class SecurityConfig {
                             "/api/auth/login-by-code",
                             "/api/auth/register",
                             "/api/auth/reset-password",
+                            // 头像回显：<img> 无法携带 Authorization 头，文件本身不含敏感信息
+                            "/api/profile/avatar/*",
                             // 客户端更新：登录前也要能检查与下载
                             "/api/app/update",
                             "/api/app/download/**"

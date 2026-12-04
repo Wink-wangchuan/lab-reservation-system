@@ -263,6 +263,51 @@ CREATE TABLE device_repair (
     KEY idx_repair_device (device_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='设备报修单表';
 
+-- 2.6.1 设备维保台账表（v4.7）
+DROP TABLE IF EXISTS device_maintenance;
+CREATE TABLE device_maintenance (
+    id                 BIGINT       NOT NULL COMMENT '主键ID',
+    device_id          BIGINT       NOT NULL COMMENT '设备ID',
+    device_code        VARCHAR(64)  DEFAULT NULL COMMENT '设备编号(冗余快照)',
+    device_name        VARCHAR(128) DEFAULT NULL COMMENT '设备名称(冗余快照)',
+    lab_id             BIGINT       DEFAULT NULL COMMENT '所属实验室ID(冗余快照)',
+    lab_name           VARCHAR(128) DEFAULT NULL COMMENT '所属实验室名称(冗余快照)',
+    maintenance_type   VARCHAR(20)  NOT NULL DEFAULT 'ROUTINE' COMMENT '类型 ROUTINE/CALIBRATION/PREVENTIVE/REPAIR/OTHER',
+    maintain_date      DATE         NOT NULL COMMENT '本次维保日期',
+    next_maintain_date DATE         DEFAULT NULL COMMENT '下次维保日期(为空表示无需周期维保)',
+    maintainer         VARCHAR(64)  DEFAULT NULL COMMENT '维保人',
+    cost               DECIMAL(12,2) DEFAULT NULL COMMENT '维保费用',
+    result             VARCHAR(1024) DEFAULT NULL COMMENT '维保内容与结果',
+    status             TINYINT      NOT NULL DEFAULT 1 COMMENT '状态 0计划中 1已完成',
+    remark             VARCHAR(512) DEFAULT NULL COMMENT '备注',
+    version            INT          NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    deleted            TINYINT      NOT NULL DEFAULT 0 COMMENT '逻辑删除',
+    create_time        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    KEY idx_maint_device (device_id),
+    KEY idx_maint_lab (lab_id),
+    KEY idx_maint_next (next_maintain_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='设备维保台账表';
+
+-- 2.6.2 登录日志表（v4.7）
+DROP TABLE IF EXISTS sys_login_log;
+CREATE TABLE sys_login_log (
+    id          BIGINT       NOT NULL COMMENT '主键ID',
+    username    VARCHAR(50)  DEFAULT NULL COMMENT '登录账号',
+    user_id     BIGINT       DEFAULT NULL COMMENT '用户ID(账号不存在时为空)',
+    real_name   VARCHAR(50)  DEFAULT NULL COMMENT '用户姓名快照',
+    ip          VARCHAR(64)  DEFAULT NULL COMMENT '登录IP',
+    user_agent  VARCHAR(255) DEFAULT NULL COMMENT '浏览器User-Agent',
+    status      TINYINT      NOT NULL DEFAULT 1 COMMENT '结果 1成功 0失败',
+    message     VARCHAR(255) DEFAULT NULL COMMENT '结果说明/失败原因',
+    login_time  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '登录时间',
+    PRIMARY KEY (id),
+    KEY idx_loginlog_name (username),
+    KEY idx_loginlog_time (login_time),
+    KEY idx_loginlog_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='登录日志表';
+
 -- 2.7 操作日志表（AOP 全局记录）
 DROP TABLE IF EXISTS sys_oper_log;
 CREATE TABLE sys_oper_log (
@@ -451,7 +496,18 @@ INSERT INTO sys_permission (id, parent_id, perm_name, perm_code, perm_type, sort
 (2004, 2001, '发送消息', 'notice:send', 2, 3),
 -- 实验室实时看板
 (2101, 0, '实时看板', 'lab:board', 1, 12),
-(2102, 2101, '看板查看', 'lab:board:view', 2, 1);
+(2102, 2101, '看板查看', 'lab:board:view', 2, 1),
+-- 设备维保（v4.7）
+(2401, 0, '设备维保', 'device:maintenance', 1, 16),
+(2402, 2401, '维保记录查询', 'device:maintenance:list', 2, 1),
+(2403, 2401, '维保记录维护', 'device:maintenance:manage', 2, 2),
+-- 登录日志（v4.7）
+(2501, 0, '登录日志', 'system:loginlog', 1, 17),
+(2502, 2501, '登录日志查询', 'system:loginlog:list', 2, 1),
+-- 在线用户（v4.7）
+(2601, 0, '在线用户', 'system:online', 1, 18),
+(2602, 2601, '在线用户查看', 'system:online:list', 2, 1),
+(2603, 2601, '强制下线', 'system:online:kick', 2, 2);
 
 -- 3.3 初始用户（默认密码均为 123456，BCrypt 加密）-------------------------
 -- BCrypt("123456") = $2a$10$3eEzSOMEIrpj4VGnoq.GRuLGQFxgz6AlPzVR8NmgIhJuDEs/6XEBq
@@ -505,6 +561,13 @@ INSERT INTO sys_role_permission (id, role_id, permission_id) VALUES
 (9025, 4, 2101),(9026, 4, 2102),
 -- 数据驾驶舱面向所有登录用户可见（学生看校园实验室运行概览）
 (9027, 4, 1601);
+
+-- 3.5.1 v4.7 新增权限授权 ------------------------------------------------
+-- 实验室管理员：设备维保维护 + 登录日志查询 + 在线列表查看（强制下线保留给超管）
+INSERT INTO sys_role_permission (id, role_id, permission_id) VALUES
+(9301, 2, 2401),(9302, 2, 2402),(9303, 2, 2403),
+(9304, 2, 2501),(9305, 2, 2502),
+(9306, 2, 2601),(9307, 2, 2602);
 
 -- 3.6 初始实验室 ------------------------------------------------------------
 -- 注：lab_type 取值必须与前端「实验室类型」下拉保持一致，否则管理端选不中/筛选不到

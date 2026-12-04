@@ -126,6 +126,17 @@ public final class RedisKeyConstants {
     /** 登录失败计数（防暴力破解）：login:fail:{username} */
     public static final String LOGIN_FAIL = "login:fail:{}";
 
+    /** 在线用户详情（在线状态由 TTL + 心跳维持）：online:user:{userId} */
+    public static final String ONLINE_USER = "online:user:{}";
+
+    /** 在线用户排序表（ZSet，score 为最近活跃时间毫秒）：online:user:rank */
+    public static final String ONLINE_USER_RANK = "online:user:rank";
+
+    /** 组装在线用户详情键 */
+    public static String onlineUserKey(Long userId) {
+        return StrUtil.format(ONLINE_USER, userId);
+    }
+
     /** 接口限流计数：rate:{业务}:{主体}，按时间窗滑动计数 */
     public static final String RATE_LIMIT = "rate:{}:{}";
 

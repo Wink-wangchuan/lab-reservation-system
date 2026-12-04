@@ -100,6 +100,16 @@ export const repairHandlers = () => request.get('/repair/handlers')
 // 报修可选设备清单（精简字段，普通用户无需设备台账权限即可获取）
 export const repairDeviceOptions = () => request.get('/repair/device-options')
 
+// 设备维保台账
+export const maintenancePage = (params) => request.get('/device/maintenance/page', { params })
+export const maintenanceDetail = (id) => request.get(`/device/maintenance/${id}`)
+export const maintenanceAdd = (data) => request.post('/device/maintenance', data)
+export const maintenanceEdit = (data) => request.put('/device/maintenance', data)
+export const maintenanceDelete = (id) => request.delete(`/device/maintenance/${id}`)
+export const maintenanceDue = (days = 30) => request.get('/device/maintenance/due', { params: { days } })
+export const maintenanceStats = () => request.get('/device/maintenance/stats')
+export const maintenanceDeviceOptions = () => request.get('/device/maintenance/device-options')
+
 // 预约
 export const reservationSubmit = (data, idempotencyKey) =>
   request.post('/reservation/submit', data,
@@ -184,6 +194,13 @@ export const profileDetail = () => request.get('/profile')
 export const profileUpdate = (data) => request.put('/profile', data)
 export const profileChangePwd = (data) => request.put('/profile/password', data)
 export const profileStats = () => request.get('/profile/stats')
+export const profileUploadAvatar = (file) => {
+  const form = new FormData()
+  form.append('file', file)
+  return request.post('/profile/avatar', form, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}
 
 // AI 助手（流式对话在 utils/sse.js 中基于 fetch 实现，这里只放历史相关接口）
 export const aiHistory = () => request.get('/ai/history')
@@ -191,3 +208,10 @@ export const aiHistoryClear = () => request.delete('/ai/history')
 
 // 操作日志
 export const operLogPage = (params) => request.get('/oper-log/page', { params })
+
+// 登录日志
+export const loginLogPage = (params) => request.get('/system/login-log/page', { params })
+
+// 在线用户
+export const onlineUserList = (params) => request.get('/system/online-user/list', { params })
+export const onlineUserKick = (userId) => request.delete(`/system/online-user/${userId}`)

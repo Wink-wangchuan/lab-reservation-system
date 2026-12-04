@@ -2,6 +2,7 @@ package com.lab.reservation.security;
 
 import com.lab.reservation.config.JwtProperties;
 import com.lab.reservation.constant.RedisKeyConstants;
+import com.lab.reservation.service.OnlineUserService;
 import com.lab.reservation.service.PermissionService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -39,6 +40,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtProperties jwtProperties;
     private final RedisTemplate<String, Object> redisTemplate;
     private final PermissionService permissionService;
+    private final OnlineUserService onlineUserService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -74,6 +76,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             new WebAuthenticationDetailsSource().buildDetails(request));
                     // 写入安全上下文，后续 @PreAuthorize / SecurityUtil 均可读取
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+                    // 在线状态心跳：内部按用户节流 60 秒，不会每个请求都写 Redis
+                    onlineUserService.heartbeat(userId);
                 }
             } catch (Exception e) {
                 // Token 非法/过期：保持未认证状态，交由 AuthenticationEntryPoint 返回 401

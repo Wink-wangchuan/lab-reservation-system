@@ -139,6 +139,7 @@ import { useUserStore } from '@/store/user'
 import { useTheme } from '@/utils/theme'
 import { openNoticeStream } from '@/utils/noticeStream'
 import { noticeMine, noticeUnreadCount, weatherNow, portalStatus } from '@/api'
+import { resolveAssetUrl } from '@/utils/request'
 import SideMenu from './SideMenu.vue'
 import NoticeToast from './NoticeToast.vue'
 
@@ -306,10 +307,13 @@ const menuDefs = [
   { path: '/lab/schedule', title: '实验室周日程', icon: 'Calendar', group: 'lab', always: true },
   { path: '/device/list', title: '设备台账', icon: 'Monitor', group: 'lab', perms: ['system:device:list'] },
   { path: '/device/repair', title: '报修闭环', icon: 'Tools', group: 'lab', perms: ['device:repair:list', 'device:repair:submit'] },
+  { path: '/device/maintenance', title: '设备维保', icon: 'Tools', group: 'lab', perms: ['device:maintenance:list'] },
   { path: '/system/user', title: '用户管理', icon: 'User', group: 'system', perms: ['system:user:list'] },
   { path: '/system/role', title: '角色管理', icon: 'Avatar', group: 'system', perms: ['system:role:list'] },
   { path: '/system/permission', title: '权限管理', icon: 'Lock', group: 'system', perms: ['system:role:list'] },
   { path: '/system/operlog', title: '操作日志', icon: 'Document', group: 'system', perms: ['system:operlog:list'] },
+  { path: '/system/loginlog', title: '登录日志', icon: 'Key', group: 'system', perms: ['system:loginlog:list'] },
+  { path: '/system/online', title: '在线用户', icon: 'Connection', group: 'system', perms: ['system:online:list'] },
   { path: '/system/knowledge', title: 'AI 知识库', icon: 'AiKnowledgeIcon', group: 'system', perms: ['system:knowledge:manage'] },
   { path: '/system/setting', title: '系统设置', icon: 'Setting', group: 'system', perms: ['system:config:manage'] },
   { path: '/system/announcement', title: '系统公告', icon: 'BellFilled', group: 'system', perms: ['system:announcement:manage'] },
@@ -335,7 +339,7 @@ const navGroups = computed(() => {
 })
 
 const activeMenu = computed(() => route.path || '/board')
-const avatarSrc = computed(() => userStore.userInfo?.avatar || '')
+const avatarSrc = computed(() => resolveAssetUrl(userStore.userInfo?.avatar))
 const avatarText = computed(() => (userStore.userInfo?.realName || '管').slice(-1))
 
 const roleText = computed(() => {

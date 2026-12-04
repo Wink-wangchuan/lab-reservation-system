@@ -20,7 +20,9 @@ import com.lab.reservation.security.LoginUser;
 import com.lab.reservation.security.SecurityUtil;
 import com.lab.reservation.service.AuthService;
 import com.lab.reservation.service.CaptchaService;
+import com.lab.reservation.service.LoginLogService;
 import com.lab.reservation.service.NoticeService;
+import com.lab.reservation.service.OnlineUserService;
 import com.lab.reservation.service.PermissionService;
 import com.lab.reservation.vo.CaptchaVO;
 import com.lab.reservation.vo.LoginVO;
@@ -67,6 +69,8 @@ public class AuthServiceImpl implements AuthService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final CaptchaService captchaService;
     private final NoticeService noticeService;
+    private final LoginLogService loginLogService;
+    private final OnlineUserService onlineUserService;
 
     /** 账号状态：2 待管理员审核（自助注册的初始状态） */
     private static final int STATUS_PENDING = 2;
@@ -86,25 +90,37 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginVO login(LoginDTO loginDTO) {
         String username = loginDTO.getUsername().trim();
-        // 0. 先看是否已被锁定，避免继续消耗 BCrypt 校验
-        assertNotLocked(username);
-        // 1. 查询用户
-        SysUser user = sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getUsername, username));
-        if (user == null) {
-            recordLoginFail(username);
-            throw new BusinessException(ResultCode.LOGIN_FAILED);
+        SysUser user = null;
+        try {
+            // 0. 先看是否已被锁定，避免继续消耗 BCrypt 校验
+            assertNotLocked(username);
+            // 1. 查询用户
+            user = sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>()
+                    .eq(SysUser::getUsername, username));
+            if (user == null) {
+                recordLoginFail(username);
+                throw new BusinessException(ResultCode.LOGIN_FAILED);
+            }
+            // 2. 校验密码（BCrypt 匹配）
+            if (!passwordEncoder.matches(loginDTO.getPassword(), user.getPassword())) {
+                recordLoginFail(username);
+                throw new BusinessException(ResultCode.LOGIN_FAILED);
+            }
+            // 3. 校验账号状态（0禁用 / 1启用 / 2待审核）
+            assertLoginable(user.getStatus());
+            // 4. 登录成功，清零失败计数并签发令牌
+            clearLoginFail(username);
+            LoginVO vo = issueToken(user);
+            loginLogService.record(username, user.getId(), user.getRealName(), true, "登录成功");
+            return vo;
+        } catch (BusinessException e) {
+            // 所有失败分支统一落审计日志（账号不存在 / 密码错误 / 锁定 / 禁用 / 待审核）
+            loginLogService.record(username,
+                    user == null ? null : user.getId(),
+                    user == null ? null : user.getRealName(),
+                    false, e.getMessage());
+            throw e;
         }
-        // 2. 校验密码（BCrypt 匹配）
-        if (!passwordEncoder.matches(loginDTO.getPassword(), user.getPassword())) {
-            recordLoginFail(username);
-            throw new BusinessException(ResultCode.LOGIN_FAILED);
-        }
-        // 3. 校验账号状态（0禁用 / 1启用 / 2待审核）
-        assertLoginable(user.getStatus());
-        // 4. 登录成功，清零失败计数并签发令牌
-        clearLoginFail(username);
-        return issueToken(user);
     }
 
     /**
@@ -156,10 +172,21 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginVO loginByCode(CodeLoginDTO dto) {
-        SysUser user = resolveAccount(dto.getAccount());
-        captchaService.verify(CaptchaScene.LOGIN, String.valueOf(user.getId()), dto.getCode());
-        assertLoginable(user.getStatus());
-        return issueToken(user);
+        SysUser user = null;
+        try {
+            user = resolveAccount(dto.getAccount());
+            captchaService.verify(CaptchaScene.LOGIN, String.valueOf(user.getId()), dto.getCode());
+            assertLoginable(user.getStatus());
+            LoginVO vo = issueToken(user);
+            loginLogService.record(user.getUsername(), user.getId(), user.getRealName(), true, "验证码登录成功");
+            return vo;
+        } catch (BusinessException e) {
+            loginLogService.record(dto.getAccount(),
+                    user == null ? null : user.getId(),
+                    user == null ? null : user.getRealName(),
+                    false, e.getMessage());
+            throw e;
+        }
     }
 
     @Override
@@ -221,6 +248,8 @@ public class AuthServiceImpl implements AuthService {
             // 主动下线：吊销令牌并清除登录缓存，避免旧 Token 在缓存回源后继续可用
             revokeTokens(loginUser.getUserId());
             redisTemplate.delete(RedisKeyConstants.userKey(loginUser.getUserId()));
+            // 同步移除在线状态，管理端在线列表立即刷新
+            onlineUserService.remove(loginUser.getUserId());
         }
     }
 
@@ -292,6 +321,8 @@ public class AuthServiceImpl implements AuthService {
                 loginUser,
                 expireAt - System.currentTimeMillis(),
                 TimeUnit.MILLISECONDS);
+        // 登记在线状态：在线列表与强制下线依赖这份记录
+        onlineUserService.markOnline(loginUser);
 
         LoginVO loginVO = new LoginVO();
         loginVO.setToken(token);

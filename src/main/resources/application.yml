@@ -139,6 +139,9 @@ app:
   update:
     dir: ${APP_UPDATE_DIR:./updates}
     manifest: ${APP_UPDATE_MANIFEST:manifest.json}
+  # 用户上传文件根目录（头像等），相对路径基于后端工作目录
+  upload:
+    dir: ${APP_UPLOAD_DIR:./uploads}
 
 # ============================================================
 # 可观测性（Prometheus 抓取 /actuator/prometheus）

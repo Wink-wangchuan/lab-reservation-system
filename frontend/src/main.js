@@ -61,6 +61,7 @@ import {
   Close,
   Iphone,
   Key,
+  Connection,
   ArrowLeft,
   ChatDotRound
 } from '@element-plus/icons-vue'
@@ -135,6 +136,7 @@ const icons = {
   Close,
   Iphone,
   Key,
+  Connection,
   ArrowLeft,
   ChatDotRound,
   AiKnowledgeIcon

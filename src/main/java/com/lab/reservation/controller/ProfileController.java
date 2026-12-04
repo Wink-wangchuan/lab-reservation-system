@@ -11,8 +11,18 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
 
 /**
  * 个人中心接口
@@ -59,5 +69,39 @@ public class ProfileController {
     @PreAuthorize("isAuthenticated()")
     public Result<ProfileStatsVO> stats() {
         return Result.success(profileService.stats());
+    }
+
+    @Operation(summary = "上传头像")
+    @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @OperationLog(module = "个人中心", businessType = "update", description = "上传头像")
+    @PreAuthorize("isAuthenticated()")
+    public Result<String> uploadAvatar(@RequestParam("file") MultipartFile file) {
+        return Result.success("头像已更新", profileService.uploadAvatar(file));
+    }
+
+    /**
+     * 读取头像文件（匿名可访问）
+     *
+     * <p>{@code <img>} 标签无法携带 Authorization 头，因此该接口在安全配置中放行；
+     * 头像本身不是敏感信息，且路径只包含用户ID，不存在越权读取其它文件的风险。</p>
+     */
+    @Operation(summary = "读取用户头像")
+    @GetMapping("/avatar/{userId}")
+    public ResponseEntity<Resource> avatar(@PathVariable Long userId) {
+        Path path = profileService.loadAvatar(userId);
+        if (path == null || !Files.isRegularFile(path)) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(mediaTypeOf(path))
+                .cacheControl(CacheControl.noCache())
+                .body(new FileSystemResource(path));
+    }
+
+    private MediaType mediaTypeOf(Path path) {
+        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (name.endsWith(".png")) return MediaType.IMAGE_PNG;
+        if (name.endsWith(".webp")) return MediaType.parseMediaType("image/webp");
+        return MediaType.IMAGE_JPEG;
     }
 }

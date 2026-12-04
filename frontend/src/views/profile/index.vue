@@ -6,7 +6,7 @@
         <el-skeleton v-if="loading && !profile.userId" :rows="5" animated />
         <template v-else>
           <div class="avatar-wrap">
-            <el-avatar :size="76" :src="profile.avatar">
+            <el-avatar :size="76" :src="resolveAssetUrl(profile.avatar)">
               {{ (profile.realName || '用').slice(-1) }}
             </el-avatar>
             <div class="avatar-glow"></div>
@@ -75,8 +75,21 @@
                 <el-form-item label="邮箱" prop="email">
                   <el-input v-model="infoForm.email" maxlength="64" placeholder="请输入邮箱" />
                 </el-form-item>
-                <el-form-item label="头像地址">
-                  <el-input v-model="infoForm.avatar" maxlength="255" placeholder="可填写头像图片 URL（选填）" />
+                <el-form-item label="头像">
+                  <el-upload
+                    action="#"
+                    :show-file-list="false"
+                    :auto-upload="false"
+                    accept="image/png,image/jpeg,image/webp"
+                    :on-change="onAvatarChange"
+                  >
+                    <el-button type="primary" plain :loading="uploadingAvatar">
+                      <el-icon><Upload /></el-icon> 上传头像
+                    </el-button>
+                    <template #tip>
+                      <div class="el-upload__tip">支持 JPG / PNG / WEBP，大小不超过 2MB</div>
+                    </template>
+                  </el-upload>
                 </el-form-item>
                 <el-form-item>
                   <el-button type="primary" :loading="savingInfo" @click="saveInfo">保存资料</el-button>
@@ -131,7 +144,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { profileDetail, profileUpdate, profileChangePwd, profileStats } from '@/api'
+import { profileDetail, profileUpdate, profileChangePwd, profileStats, profileUploadAvatar } from '@/api'
+import { resolveAssetUrl } from '@/utils/request'
 import { useUserStore } from '@/store/user'
 
 const router = useRouter()
@@ -166,6 +180,7 @@ const infoFormRef = ref()
 const pwdFormRef = ref()
 const savingInfo = ref(false)
 const savingPwd = ref(false)
+const uploadingAvatar = ref(false)
 const infoForm = ref({ realName: '', gender: 0, phone: '', email: '', avatar: '' })
 const pwdForm = ref({ oldPassword: '', newPassword: '', confirmPassword: '' })
 
@@ -232,6 +247,28 @@ async function load() {
 
 function resetInfo() {
   fillForm(profile.value)
+}
+
+/** 头像上传：本地先校验大小，上传成功后同步概览卡片与顶栏 */
+async function onAvatarChange(uploadFile) {
+  const raw = uploadFile?.raw
+  if (!raw) return
+  if (raw.size > 2 * 1024 * 1024) {
+    ElMessage.warning('头像大小不能超过 2MB')
+    return
+  }
+  uploadingAvatar.value = true
+  try {
+    const url = await profileUploadAvatar(raw)
+    profile.value = { ...profile.value, avatar: url }
+    infoForm.value.avatar = url
+    userStore.userInfo = { ...(userStore.userInfo || {}), avatar: url }
+    ElMessage.success('头像已更新')
+  } catch {
+    // 失败提示由请求拦截器统一处理
+  } finally {
+    uploadingAvatar.value = false
+  }
 }
 
 function saveInfo() {
