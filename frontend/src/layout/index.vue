@@ -95,8 +95,8 @@
     </header>
 
     <div class="layout-body">
-      <!-- 桌面侧边导航 -->
-      <aside class="sidebar glass-card">
+      <!-- 桌面侧边导航：窄屏直接用抽屉，不渲染隐藏的菜单实例（否则折叠弹层会浮在页面上） -->
+      <aside v-if="winW > 768" class="sidebar glass-card">
         <SideMenu :menus="menus" :groups="navGroups" :active="activeMenu" :collapse="collapseNav" />
       </aside>
 
@@ -124,7 +124,7 @@
         </div>
         <div class="brand-title">智慧实验室预约</div>
       </div>
-      <SideMenu :menus="menus" :groups="navGroups" :active="activeMenu" @click="drawerVisible = false" />
+      <SideMenu :menus="menus" :groups="navGroups" :active="activeMenu" @select="drawerVisible = false" />
     </el-drawer>
 
     <!-- 新消息浮层（未授权系统通知时的页面内提示） -->

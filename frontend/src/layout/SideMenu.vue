@@ -56,14 +56,24 @@ const activeGroupKey = computed(() => {
 
 const defaultOpeneds = computed(() => (activeGroupKey.value ? [activeGroupKey.value] : []))
 
-// 路由变化时展开对应分组（default-openeds 只在初始化生效，需要手动 open）
+/**
+ * 同步分组展开状态：
+ * 收起态（图标签航）下调用 open() 会弹出浮层，若在加载时自动调用会凭空多出一块浮层遮住页面，
+ * 因此收起态只关闭、不主动打开；展开态则在路由变化时展开当前分组。
+ */
+function syncOpenedGroups() {
+  const menu = menuRef.value
+  if (!menu) return
+  if (props.collapse) {
+    props.groups.forEach((group) => menu.close(`group:${group.key}`))
+    return
+  }
+  if (activeGroupKey.value) menu.open(activeGroupKey.value)
+}
+
 watch(
-  () => props.active,
-  () => {
-    const key = activeGroupKey.value
-    if (!key) return
-    nextTick(() => menuRef.value?.open(key))
-  },
+  () => [props.active, props.collapse],
+  () => nextTick(syncOpenedGroups),
   { immediate: true }
 )
 </script>
