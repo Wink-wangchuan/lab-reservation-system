@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .chart-wrap {
-  padding: 20px 22px;
+  padding: 18px 20px 16px;
   min-width: 0;
 }
 
@@ -94,12 +94,14 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline);
   margin-bottom: 12px;
 }
 
 .chart-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 650;
   color: var(--ink-1);
   display: flex;
   align-items: center;
@@ -107,11 +109,10 @@ onBeforeUnmount(() => {
 }
 
 .title-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   display: inline-block;
-  box-shadow: 0 0 8px currentColor;
 }
 
 .chart-body {

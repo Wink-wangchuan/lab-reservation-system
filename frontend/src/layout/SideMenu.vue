@@ -12,7 +12,7 @@
   >
     <!-- 菜单较多时按业务分组折叠，避免管理员端一长列铺满屏幕 -->
     <template v-if="groups.length">
-      <el-sub-menu v-for="group in groups" :key="group.key" :index="`group:${group.key}`">
+      <el-sub-menu v-for="group in groups" :key="group.key" :index="`group:${group.key}`" popper-class="nav-menu-popover">
         <template #title>
           <el-icon><component :is="group.icon" /></el-icon>
           <span>{{ group.title }}</span>
@@ -80,50 +80,68 @@ watch(
 
 <style scoped lang="scss">
 .side-menu {
-  border-right: none !important;
-  --el-menu-text-color: var(--ink-2);
+  border: none !important;
+  width: 100%;
+  --el-menu-text-color: var(--nav-text);
   --el-menu-active-color: #fff;
-  --el-menu-item-height: 46px;
-  --el-menu-sub-item-height: 42px;
+  --el-menu-hover-bg-color: var(--nav-hover);
+  --el-menu-item-height: 38px;
+  --el-menu-sub-item-height: 36px;
+  background: transparent;
 
-  .el-menu-item {
-    border-radius: 12px;
-    margin: 3px 2px;
+  .el-menu-item,
+  :deep(.el-sub-menu__title) {
+    height: 38px;
+    line-height: 38px;
+    margin: 2px 0;
+    border-radius: 8px;
+    padding-inline: 12px !important;
     font-weight: 500;
+    color: var(--nav-text);
+  }
 
-    &.is-active {
-      background: var(--accent-gradient);
-      box-shadow: 0 6px 16px rgba(91, 140, 255, 0.35);
-    }
+  .el-menu-item:hover,
+  :deep(.el-sub-menu__title:hover) {
+    background: var(--nav-hover);
+    color: #fff;
+  }
 
-    // 取消菜单项悬停/聚焦时的背景高光（仅保留当前页选中态高亮）
-    &:not(.is-active):hover,
-    &:not(.is-active):focus {
-      background-color: transparent;
-    }
+  // 选中态：柔和蓝色底 + 左侧 2px 标记，不使用渐变和发光
+  .el-menu-item.is-active {
+    background: var(--nav-active);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: inset 2px 0 var(--nav-mark);
   }
 
   :deep(.el-sub-menu__title) {
-    border-radius: 12px;
-    margin: 3px 2px;
     font-weight: 600;
-    color: var(--ink-1);
-
-    &:hover {
-      background-color: transparent;
-    }
+    color: var(--nav-muted);
   }
 
-  // 分组内的子项缩进，层级更清晰
-  :deep(.el-menu--inline .el-menu-item) {
-    padding-left: 44px !important;
+  :deep(.el-menu--inline .el-menu-item) { padding-left: 32px !important; }
+
+  &:deep(.el-menu-item:focus-visible),
+  &:deep(.el-sub-menu__title:focus-visible) {
+    outline: 2px solid var(--nav-mark);
+    outline-offset: -2px;
   }
 
-  // 收起态下分组标题只留图标，居中显示
   &.el-menu--collapse {
-    :deep(.el-sub-menu__title) {
-      justify-content: center;
-    }
+    :deep(.el-sub-menu__title),
+    .el-menu-item { justify-content: center; }
+
+    :deep(.el-sub-menu__title > .el-icon),
+    .el-menu-item > .el-icon { margin: 0; }
   }
+}
+
+:global(.nav-menu-popover .el-menu--popup) {
+  background: var(--nav-2);
+  --el-menu-hover-bg-color: var(--nav-hover);
+  --el-menu-text-color: var(--nav-text);
+  border: 1px solid var(--nav-border);
+  border-radius: 10px;
+  padding: 6px;
 }
 </style>

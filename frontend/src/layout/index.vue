@@ -1,6 +1,23 @@
 <template>
   <div class="layout-root">
-    <!-- 维护模式 / 公告横幅：钉在页面最顶部，不随内容滚动 -->
+    <!-- 桌面端深色侧栏：品牌 + 业务导航，贴边通栏 -->
+    <aside v-if="winW > 768" class="sidebar" aria-label="主导航">
+      <RouterLink to="/dashboard" class="sidebar-brand" aria-label="LabWise 首页">
+        <span class="brand-logo">
+          <el-icon :size="20"><Cpu /></el-icon>
+        </span>
+        <span class="sidebar-brand__text">
+          <strong>LabWise</strong>
+          <small>智慧实验室预约</small>
+        </span>
+      </RouterLink>
+      <el-scrollbar class="sidebar-links">
+        <SideMenu :menus="menus" :groups="navGroups" :active="activeMenu" :collapse="collapseNav" />
+      </el-scrollbar>
+    </aside>
+
+    <div class="workspace">
+    <!-- 维护模式 / 公告横幅：钉在工作区最顶部，不随内容滚动 -->
     <div v-if="portalState?.maintenance" class="portal-bar portal-bar--maintenance">
       <el-icon><WarningFilled /></el-icon>
       <span>{{ portalState.maintenanceNotice || '系统维护中，请稍后再试。' }}</span>
@@ -23,20 +40,18 @@
       </el-tooltip>
     </div>
 
-    <!-- 顶栏 -->
-    <header class="topbar glass-card">
-      <div class="brand">
+    <!-- 顶栏：面包屑 + 全局工具 -->
+    <header class="topbar">
+      <div class="topbar-left">
         <!-- 窄屏：呼出抽屉导航 -->
         <button class="nav-toggle" type="button" aria-label="打开导航" @click="drawerVisible = true">
-          <el-icon :size="18"><Expand /></el-icon>
+          <el-icon :size="19"><Expand /></el-icon>
         </button>
-        <div class="brand-logo">
-          <el-icon :size="22"><Cpu /></el-icon>
-        </div>
-        <div class="brand-text">
-          <div class="brand-title">智慧实验室预约管理系统</div>
-          <div class="brand-sub">LabWise Reservation</div>
-        </div>
+        <nav class="workspace-crumb" aria-label="当前位置">
+          <span>{{ currentGroup }}</span>
+          <el-icon aria-hidden="true"><ArrowRight /></el-icon>
+          <strong>{{ route.meta.title || '工作台' }}</strong>
+        </nav>
       </div>
 
       <div class="topbar-right">
@@ -66,7 +81,7 @@
 
         <div class="user-block">
           <div class="avatar">
-            <el-avatar :size="36" :src="avatarSrc">
+            <el-avatar :size="34" :src="avatarSrc">
               {{ avatarText }}
             </el-avatar>
           </div>
@@ -94,12 +109,6 @@
       </div>
     </header>
 
-    <div class="layout-body">
-      <!-- 桌面侧边导航：窄屏直接用抽屉，不渲染隐藏的菜单实例（否则折叠弹层会浮在页面上） -->
-      <aside v-if="winW > 768" class="sidebar glass-card">
-        <SideMenu :menus="menus" :groups="navGroups" :active="activeMenu" :collapse="collapseNav" />
-      </aside>
-
       <!-- 内容区 -->
       <main class="main-content">
         <router-view v-slot="{ Component }">
@@ -119,10 +128,13 @@
       class="nav-drawer"
     >
       <div class="drawer-head">
-        <div class="brand-logo">
-          <el-icon :size="20"><Cpu /></el-icon>
-        </div>
-        <div class="brand-title">智慧实验室预约</div>
+        <span class="brand-logo">
+          <el-icon :size="19"><Cpu /></el-icon>
+        </span>
+        <span class="sidebar-brand__text">
+          <strong>LabWise</strong>
+          <small>智慧实验室预约</small>
+        </span>
       </div>
       <SideMenu :menus="menus" :groups="navGroups" :active="activeMenu" @select="drawerVisible = false" />
     </el-drawer>
@@ -339,6 +351,13 @@ const navGroups = computed(() => {
 })
 
 const activeMenu = computed(() => route.path || '/board')
+
+/** 当前页所属业务分组，用于顶栏面包屑 */
+const currentGroup = computed(() => {
+  const item = menuDefs.find((m) => m.path === route.path)
+  const group = item && menuGroups.find((g) => g.key === item.group)
+  return group ? group.title : '工作台'
+})
 const avatarSrc = computed(() => resolveAssetUrl(userStore.userInfo?.avatar))
 const avatarText = computed(() => (userStore.userInfo?.realName || '管').slice(-1))
 
@@ -987,5 +1006,436 @@ onBeforeUnmount(() => {
   .user-meta {
     display: none;
   }
+}
+</style>
+
+<style scoped lang="scss">
+// ============================================================
+//  精密工作台布局：深色通栏侧栏 + 白色工作区
+// ============================================================
+.layout-root {
+  height: 100dvh;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.sidebar {
+  width: 236px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: linear-gradient(180deg, var(--nav) 0%, var(--nav-2) 100%);
+  border-right: 1px solid var(--nav-border);
+  box-shadow: inset -1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.sidebar-brand {
+  flex: none;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  color: #fff;
+  text-decoration: none;
+  border-bottom: 1px solid var(--nav-border);
+
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent-gradient);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(43, 84, 196, 0.35);
+    flex: none;
+  }
+}
+
+.sidebar-brand__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+
+  strong {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #fff;
+  }
+
+  small {
+    font-size: 10px;
+    color: var(--nav-muted);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+}
+
+.sidebar-links {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 8px;
+
+  :deep(.el-scrollbar__wrap) {
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+  }
+}
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+// 顶部通告条：整条贴边，不再做成悬浮卡片
+.portal-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--workspace-gutter);
+  font-size: 12.5px;
+  line-height: 1.4;
+  background: var(--primary-soft);
+  border-bottom: 1px solid rgba(51, 95, 214, 0.16);
+  color: var(--ink-1);
+}
+
+.portal-bar__title {
+  flex: none;
+  font-weight: 600;
+}
+
+.portal-bar__text {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.portal-bar__more {
+  flex: none;
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.portal-bar--warning {
+  background: var(--warning-bg);
+  border-bottom-color: rgba(165, 104, 15, 0.2);
+}
+
+.portal-bar--urgent,
+.portal-bar--maintenance {
+  background: var(--danger-bg);
+  border-bottom-color: rgba(178, 59, 74, 0.22);
+}
+
+.portal-tip {
+  max-width: 360px;
+  margin-bottom: 6px;
+  white-space: pre-wrap;
+}
+
+.topbar {
+  min-height: 60px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px var(--workspace-gutter);
+  background: var(--surface);
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.topbar-left,
+.workspace-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.workspace-crumb {
+  font-size: 13px;
+  color: var(--ink-3);
+
+  .el-icon { font-size: 12px; color: var(--ink-3); }
+
+  strong {
+    color: var(--ink-1);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.nav-toggle {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover { background: var(--surface-2); }
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  line-height: 1.22;
+  white-space: nowrap;
+  margin-right: 2px;
+
+  .clock-date {
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+
+  .clock-time {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-1);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.2px;
+  }
+}
+
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: default;
+
+  .weather-temp {
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .weather-city {
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+}
+
+.icon-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+
+  &:hover {
+    color: var(--primary);
+    background: var(--surface-2);
+    border-color: var(--hairline);
+    transform: none;
+  }
+
+  .dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    line-height: 17px;
+    text-align: center;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(178, 59, 74, 0.4);
+  }
+}
+
+.user-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-left: 1px solid var(--hairline);
+  padding-left: 10px;
+}
+
+.user-name {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--ink-1);
+}
+
+.user-role {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.more-icon {
+  cursor: pointer;
+  color: var(--ink-3);
+  margin-left: 2px;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: 0;
+  padding: var(--gap-5) var(--workspace-gutter) 0;
+}
+
+// 移动端抽屉：沿用深色侧栏
+:global(.nav-drawer .el-drawer__body) {
+  background: linear-gradient(180deg, var(--nav) 0%, var(--nav-2) 100%);
+  color: var(--nav-text);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--nav-border);
+
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent-gradient);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  .sidebar-brand__text strong { color: #fff; }
+}
+
+// 页面切换过渡
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: all 0.22s ease;
+}
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@media (max-width: 1024px) {
+  .sidebar {
+    width: 66px;
+    padding: 0;
+  }
+
+  .sidebar-brand {
+    padding: 0;
+    justify-content: center;
+  }
+
+  .sidebar-brand__text {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-toggle { display: flex; }
+
+  .sidebar { display: none; }
+
+  .topbar {
+    min-height: 54px;
+    padding-inline: 8px;
+  }
+
+  .topbar-right { gap: 4px; }
+
+  .clock .clock-date,
+  .weather .weather-city,
+  .user-meta { display: none; }
+
+  // 窄屏面包屑只保留当前页标题，分组名与箭头让位给工具按钮
+  .workspace-crumb span,
+  .workspace-crumb .el-icon { display: none; }
+
+  .weather { padding: 4px 6px; }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .user-block {
+    padding-left: 6px;
+    gap: 4px;
+  }
+
+  .main-content {
+    padding: 14px 12px 0;
+  }
+
+  .portal-bar {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .weather { display: none; }
+}
+
+@media (max-width: 360px) {
+  .workspace-crumb strong { display: none; }
 }
 </style>

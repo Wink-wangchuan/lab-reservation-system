@@ -1,29 +1,32 @@
 <template>
-  <div class="welcome glass-card">
-    <div class="welcome-glow"></div>
-    <div class="welcome-left">
-      <div class="hi-tag">{{ greetingText }}</div>
-      <div class="hi-title">
-        {{ timePartText }}，<span class="hi-name">{{ realName }}</span>
-      </div>
-      <div class="hi-sub">
+  <section class="welcome panel">
+    <div class="welcome-main">
+      <p class="welcome-eyebrow">{{ greetingText }} · {{ today }}</p>
+      <h1 class="welcome-title">
+        {{ timePartText }}，<span class="welcome-name">{{ realName }}</span>
+      </h1>
+      <p class="welcome-sub">
         <span>{{ roleText }}</span>
-        <span class="dot">·</span>
+        <span class="sep">·</span>
         <span>{{ permissionCount }} 项权限</span>
-        <span class="dot">·</span>
-        <span>{{ today }}</span>
-      </div>
+      </p>
     </div>
 
     <div class="welcome-actions">
-      <div v-for="a in actions" :key="a.label" class="action-item glass-hover" @click="a.click">
-        <div class="action-icon" :style="{ background: a.bg }">
-          <el-icon :size="20"><component :is="a.icon" /></el-icon>
-        </div>
-        <div class="action-text">{{ a.label }}</div>
-      </div>
+      <button
+        v-for="a in actions"
+        :key="a.label"
+        type="button"
+        class="action-item"
+        @click="a.click"
+      >
+        <span class="action-icon" :class="`tone-${a.tone}`">
+          <el-icon :size="17"><component :is="a.icon" /></el-icon>
+        </span>
+        <span class="action-text">{{ a.label }}</span>
+      </button>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -61,7 +64,6 @@ function greeting() {
 }
 const greetingText = greeting()
 
-// 欢迎语按时间
 function timePart() {
   const h = new Date().getHours()
   if (h < 6) return '注意休息'
@@ -71,113 +73,105 @@ function timePart() {
 const timePartText = timePart()
 
 const actions = [
-  { label: '发起预约', icon: 'Calendar', bg: 'linear-gradient(135deg,#5b8cff,#7a5bff)', click: () => router.push('/reservation/apply') },
-  { label: '实时看板', icon: 'Odometer', bg: 'linear-gradient(135deg,#5b8cff,#35b3e0)', click: () => router.push('/board') },
-  { label: '我的签到', icon: 'Stamp', bg: 'linear-gradient(135deg,#22c1c3,#35e0a1)', click: () => router.push('/checkin/mine') },
-  { label: '消息中心', icon: 'Bell', bg: 'linear-gradient(135deg,#8f6bff,#c46bff)', click: () => router.push('/notice') }
+  { label: '发起预约', icon: 'Calendar', tone: 'blue', click: () => router.push('/reservation/apply') },
+  { label: '实时看板', icon: 'Odometer', tone: 'teal', click: () => router.push('/board') },
+  { label: '我的签到', icon: 'Stamp', tone: 'amber', click: () => router.push('/checkin/mine') },
+  { label: '消息中心', icon: 'Bell', tone: 'violet', click: () => router.push('/notice') }
 ]
 </script>
 
 <style scoped lang="scss">
 .welcome {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 22px 28px;
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  padding: 22px 26px;
+  // 极轻的顶部提亮，让面板有体积感但不反光
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 140%);
 }
 
-.welcome-glow {
-  position: absolute;
-  top: -60%;
-  right: 20%;
-  width: 380px;
-  height: 380px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(91, 140, 255, 0.22), transparent 65%);
-  pointer-events: none;
-}
-
-.hi-tag {
-  display: inline-block;
-  font-size: 12px;
-  color: var(--accent);
-  background: rgba(91, 140, 255, 0.12);
-  border: 1px solid rgba(91, 140, 255, 0.2);
-  padding: 2px 10px;
-  border-radius: 999px;
-  margin-bottom: 8px;
-}
-
-.hi-title {
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--ink-1);
-
-  .hi-name {
-    background: var(--accent-gradient);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-}
-
-.hi-sub {
-  margin-top: 6px;
-  font-size: 13px;
+.welcome-eyebrow {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--ink-3);
-  letter-spacing: 0.3px;
+}
+
+.welcome-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink-1);
+}
+
+.welcome-name {
+  color: var(--primary);
+}
+
+.welcome-sub {
+  margin: 6px 0 0;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 6px;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-3);
 
-  // 每段整体换行，避免日期被拆成「…星期 / 三」
-  > span {
-    white-space: nowrap;
-  }
-
-  .dot {
-    opacity: 0.6;
-  }
+  .sep { opacity: 0.6; }
 }
 
 .welcome-actions {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .action-item {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-radius: 16px;
-  cursor: pointer;
-  background: var(--card-bg-soft);
+  gap: 9px;
+  padding: 9px 13px 9px 9px;
+  border-radius: 10px;
   border: 1px solid var(--hairline);
-  min-width: 84px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 
-  .action-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 6px 14px rgba(91, 140, 255, 0.25);
-  }
-
-  .action-text {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ink-2);
+  &:hover {
+    border-color: rgba(51, 95, 214, 0.28);
+    background: var(--surface-2);
+    transform: translateY(-1px);
   }
 }
+
+.action-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.action-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+// 图标底色：只表达功能分组，不使用渐变
+.tone-blue { background: var(--primary-soft); color: var(--primary); }
+.tone-teal { background: var(--success-bg); color: var(--success); }
+.tone-amber { background: var(--warning-bg); color: var(--warning); }
+.tone-violet { background: rgba(107, 79, 216, 0.1); color: #6b4fd8; }
 
 @media (max-width: 1100px) {
   .welcome {
@@ -188,26 +182,18 @@ const actions = [
   .welcome-actions {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
   }
+
+  .action-item { justify-content: center; }
 }
 
 @media (max-width: 640px) {
-  .welcome-actions {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  .welcome { padding: 18px 16px; }
 
-  .hi-title {
-    font-size: 20px;
-  }
+  .welcome-title { font-size: 20px; }
 
-  // 窄屏去掉分隔点：内容自然分成「角色 + 权限」「日期」两行
-  .hi-sub .dot {
-    display: none;
-  }
+  .welcome-actions { grid-template-columns: repeat(2, 1fr); }
 
-  .action-item {
-    min-width: 0;
-  }
+  .action-item { padding: 8px 10px; }
 }
 </style>

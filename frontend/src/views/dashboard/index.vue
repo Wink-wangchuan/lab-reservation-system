@@ -3,6 +3,15 @@
     <!-- 欢迎横幅 + 快捷入口 -->
     <WelcomeBanner />
 
+    <!-- 概览小节标题 -->
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">运行概览</h2>
+        <p class="section-sub">实验室、设备与预约的实时汇总</p>
+      </div>
+      <span class="section-meta">{{ isOperator ? '管理视角' : '我的视角' }}</span>
+    </div>
+
     <!-- 运维工具条：使用率报表按周期导出，仅管理角色可见 -->
     <div v-if="isOperator" class="dash-toolbar">
       <span class="chart-chip">统计区间内的有效预约（已通过 + 已完成）</span>
@@ -12,7 +21,7 @@
           <el-option :value="30" label="近 30 天" />
           <el-option :value="90" label="近 90 天" />
         </el-select>
-        <el-button size="small" type="success" :loading="exporting" @click="doUsageExport">
+        <el-button size="small" :loading="exporting" @click="doUsageExport">
           <el-icon><Download /></el-icon> 使用率报表
         </el-button>
       </div>
@@ -23,7 +32,7 @@
       <StatCard
         v-for="c in cards" :key="c.key"
         :label="c.label" :value="c.value" :suffix="c.suffix"
-        :icon="c.icon" :bg="c.bg"
+        :icon="c.icon" :tone="c.tone"
       />
     </div>
 
@@ -38,7 +47,7 @@
       />
 
       <div class="chart-stack">
-        <ChartBox title="近 7 日预约趋势" :option="trendOption" :height="chartH" color="#5b8cff">
+        <ChartBox title="近 7 日预约趋势" :option="trendOption" :height="chartH" color="#335fd6">
           <template #extra>
             <span class="chart-chip">单位：场次</span>
           </template>
@@ -47,7 +56,7 @@
         <!-- 状态分布含待审核/已驳回等管理态，仅管理角色展示 -->
         <ChartBox
           v-if="isOperator"
-          title="预约状态分布" :option="statusOption" :height="chartH" color="#35e0a1"
+          title="预约状态分布" :option="statusOption" :height="chartH" color="#1f7a5a"
         >
           <template #extra>
             <span class="chart-chip">共 {{ totalReservation }} 笔</span>
@@ -68,8 +77,8 @@
 
     <!-- 底部图表行 -->
     <div class="chart-grid">
-      <ChartBox title="热门实验室 TOP10" :option="hotOption" :height="chartH2" color="#f7a35c" />
-      <ChartBox title="实验室类型分布" :option="typeOption" :height="chartH2" color="#c46bff">
+      <ChartBox title="热门实验室 TOP10" :option="hotOption" :height="chartH2" color="#335fd6" />
+      <ChartBox title="实验室类型分布" :option="typeOption" :height="chartH2" color="#6b4fd8">
         <!-- 窄屏图例改由 HTML 排版，避免换行文字压住环形图 -->
         <template #footer>
           <ul v-if="compact" class="pie-legend">
@@ -122,11 +131,11 @@ const compact = computed(() => winW.value < 640)
 const palette = computed(() => {
   const dark = isDark.value
   return {
-    axisLine: dark ? 'rgba(150,165,210,0.35)' : 'rgba(140,150,200,0.35)',
-    splitLine: dark ? 'rgba(150,165,210,0.16)' : 'rgba(140,150,200,0.14)',
-    label: dark ? '#9aa6c8' : '#8a94b8',
-    sectorBorder: dark ? 'rgba(21,26,42,0.9)' : 'rgba(255,255,255,0.85)',
-    symbolBorder: dark ? '#151a2a' : '#fff'
+    axisLine: dark ? 'rgba(150, 165, 190, 0.26)' : 'rgba(123, 136, 156, 0.26)',
+    splitLine: dark ? 'rgba(150, 165, 190, 0.12)' : 'rgba(123, 136, 156, 0.12)',
+    label: dark ? '#8595aa' : '#7b889c',
+    sectorBorder: dark ? '#161f2b' : '#ffffff',
+    symbolBorder: dark ? '#161f2b' : '#ffffff'
   }
 })
 
@@ -143,10 +152,10 @@ const axisStyle = computed(() => {
 const tooltipStyle = computed(() => {
   const dark = isDark.value
   return {
-    backgroundColor: dark ? 'rgba(26,31,48,0.94)' : 'rgba(255,255,255,0.92)',
-    borderColor: dark ? 'rgba(91,140,255,0.4)' : 'rgba(91,140,255,0.25)',
-    textStyle: { color: dark ? '#e9efff' : '#1c2540' },
-    extraCssText: 'box-shadow:0 8px 24px rgba(60,80,180,0.12);backdrop-filter:blur(10px);border-radius:12px;'
+    backgroundColor: dark ? 'rgba(22, 31, 43, 0.97)' : 'rgba(255, 255, 255, 0.98)',
+    borderColor: dark ? '#2a3648' : '#e4e9f1',
+    textStyle: { color: dark ? '#edf2f9' : '#16202e' },
+    extraCssText: 'box-shadow:0 12px 30px -14px rgba(20,32,54,.3);border-radius:10px;'
   }
 })
 
@@ -160,18 +169,18 @@ const cards = computed(() => {
   const o = overview.value
   const q = quality.value
   const all = [
-    { key: 'lab', label: '实验室总数', value: o.labTotal ?? 0, icon: 'OfficeBuilding', bg: 'linear-gradient(135deg,#5b8cff,#7a5bff)' },
-    { key: 'device', label: '设备总数', value: o.deviceTotal ?? 0, icon: 'Monitor', bg: 'linear-gradient(135deg,#22c1c3,#35e0a1)' },
-    { key: 'user', label: '用户总数', value: o.userTotal ?? 0, icon: 'User', bg: 'linear-gradient(135deg,#f77b6f,#f7a35c)', adminOnly: true },
-    { key: 'resv', label: '预约总数', value: o.reservationTotal ?? 0, icon: 'Calendar', bg: 'linear-gradient(135deg,#8f6bff,#c46bff)' },
-    { key: 'today', label: '今日预约', value: o.todayReservation ?? 0, icon: 'Sunny', bg: 'linear-gradient(135deg,#ffb84d,#ff8a5c)' },
-    { key: 'pending', label: '待审核预约', value: o.pendingApproval ?? 0, icon: 'BellFilled', bg: 'linear-gradient(135deg,#5b8cff,#35b3e0)', adminOnly: true },
-    { key: 'repair', label: '未完成报修', value: o.pendingRepair ?? 0, icon: 'Tools', bg: 'linear-gradient(135deg,#ff6b81,#ff8a5c)', adminOnly: true },
-    { key: 'fault', label: '故障设备', value: o.faultDevice ?? 0, icon: 'WarnTriangleFilled', bg: 'linear-gradient(135deg,#ff4d6d,#f77b6f)', adminOnly: true },
-    { key: 'approvalRate', label: '预约通过率', value: q.approvalRate ?? 0, suffix: '%', icon: 'CircleCheck', bg: 'linear-gradient(135deg,#35e0a1,#22c1c3)', adminOnly: true },
-    { key: 'rejectRate', label: '预约驳回率', value: q.rejectRate ?? 0, suffix: '%', icon: 'CircleClose', bg: 'linear-gradient(135deg,#ff8a5c,#ff4d6d)', adminOnly: true },
-    { key: 'noShowRate', label: '爽约率', value: q.noShowRate ?? 0, suffix: '%', icon: 'AlarmClock', bg: 'linear-gradient(135deg,#ffb84d,#ff8a5c)', adminOnly: true },
-    { key: 'avgApproval', label: '平均审批时长', value: q.avgApprovalMinutes ?? 0, suffix: '分钟', icon: 'Timer', bg: 'linear-gradient(135deg,#5b8cff,#8f6bff)', adminOnly: true }
+    { key: 'lab', label: '实验室总数', value: o.labTotal ?? 0, icon: 'OfficeBuilding', tone: 'blue' },
+    { key: 'device', label: '设备总数', value: o.deviceTotal ?? 0, icon: 'Monitor', tone: 'teal' },
+    { key: 'user', label: '用户总数', value: o.userTotal ?? 0, icon: 'User', tone: 'amber', adminOnly: true },
+    { key: 'resv', label: '预约总数', value: o.reservationTotal ?? 0, icon: 'Calendar', tone: 'violet' },
+    { key: 'today', label: '今日预约', value: o.todayReservation ?? 0, icon: 'Sunny', tone: 'amber' },
+    { key: 'pending', label: '待审核预约', value: o.pendingApproval ?? 0, icon: 'BellFilled', tone: 'blue', adminOnly: true },
+    { key: 'repair', label: '未完成报修', value: o.pendingRepair ?? 0, icon: 'Tools', tone: 'rose', adminOnly: true },
+    { key: 'fault', label: '故障设备', value: o.faultDevice ?? 0, icon: 'WarnTriangleFilled', tone: 'rose', adminOnly: true },
+    { key: 'approvalRate', label: '预约通过率', value: q.approvalRate ?? 0, suffix: '%', icon: 'CircleCheck', tone: 'teal', adminOnly: true },
+    { key: 'rejectRate', label: '预约驳回率', value: q.rejectRate ?? 0, suffix: '%', icon: 'CircleClose', tone: 'rose', adminOnly: true },
+    { key: 'noShowRate', label: '爽约率', value: q.noShowRate ?? 0, suffix: '%', icon: 'AlarmClock', tone: 'amber', adminOnly: true },
+    { key: 'avgApproval', label: '平均审批时长', value: q.avgApprovalMinutes ?? 0, suffix: '分钟', icon: 'Timer', tone: 'blue', adminOnly: true }
   ]
   return all.filter((c) => !c.adminOnly || isOperator.value)
 })
@@ -189,13 +198,7 @@ const rawStatus = ref([])
 const rawHot = ref([])
 const rawType = ref([])
 
-// ECharts 只在图表组件内异步加载；这里用纯对象描述渐变，避免把 echarts 提前拉进本页依赖
-function gradient(colors) {
-  const colorStops = colors.map((item, index) => (typeof item === 'string'
-    ? { offset: colors.length === 1 ? 0 : index / (colors.length - 1), color: item }
-    : item))
-  return { type: 'linear', x: 0, y: 0, x2: 1, y2: 0, colorStops }
-}
+// ECharts 只在图表组件内异步加载；这里只构造简单对象，不提前引入 echarts
 
 function rebuildCharts() {
   buildTrend(rawTrend.value)
@@ -283,8 +286,8 @@ function buildTrend(trend) {
     series: [{
       name: '预约数', type: 'line', smooth: true, data: counts,
       symbol: 'circle', symbolSize: c ? 7 : 9,
-      lineStyle: { width: 3, color: '#5b8cff' },
-      itemStyle: { color: '#5b8cff', borderColor: p.symbolBorder, borderWidth: 2 },
+      lineStyle: { width: 2.5, color: '#335fd6' },
+      itemStyle: { color: '#335fd6', borderColor: p.symbolBorder, borderWidth: 2 },
       areaStyle: {
         color: {
           type: 'linear',
@@ -293,8 +296,8 @@ function buildTrend(trend) {
           x2: 0,
           y2: 1,
           colorStops: [
-            { offset: 0, color: 'rgba(91,140,255,0.32)' },
-            { offset: 1, color: 'rgba(91,140,255,0.02)' }
+            { offset: 0, color: 'rgba(51,95,214,0.18)' },
+            { offset: 1, color: 'rgba(51,95,214,0.01)' }
           ]
         }
       }
@@ -303,8 +306,8 @@ function buildTrend(trend) {
 }
 
 // 环形图配色：窄屏 HTML 图例与 ECharts 图例共用，保证颜色对应一致
-const STATUS_COLORS = ['#5b8cff', '#35e0a1', '#ff8a5c', '#ff4d6d', '#8f6bff', '#22c1c3']
-const TYPE_COLORS = ['#5b8cff', '#22c1c3', '#f7a35c', '#8f6bff', '#ff6b81', '#35e0a1', '#ffb84d']
+const STATUS_COLORS = ['#335fd6', '#1f7a5a', '#c07a1f', '#b23b4a', '#6b4fd8', '#4a7fa8']
+const TYPE_COLORS = ['#335fd6', '#1f7a8c', '#c07a1f', '#6b4fd8', '#b23b4a', '#1f7a5a', '#8a6a3a']
 
 function buildStatus(status) {
   const pieColors = STATUS_COLORS
@@ -322,7 +325,7 @@ function buildStatus(status) {
       radius: c ? ['36%', '60%'] : ['46%', '68%'],
       center: c ? ['50%', '50%'] : ['50%', '46%'],
       avoidLabelOverlap: true,
-      itemStyle: { borderRadius: 8, borderColor: p.sectorBorder, borderWidth: 2 },
+      itemStyle: { borderRadius: 6, borderColor: p.sectorBorder, borderWidth: 2 },
       // 窄屏改用图例承载名称，避免扇区标签重叠
       label: c
         ? { show: false }
@@ -356,8 +359,8 @@ function buildHot(hot) {
       type: 'bar', data: data.map((h) => h.bookingCount),
       barWidth: c ? 12 : 16,
       itemStyle: {
-        borderRadius: [0, 8, 8, 0],
-        color: gradient([{ offset: 0, color: '#5b8cff' }, { offset: 1, color: '#8f6bff' }])
+        borderRadius: [0, 6, 6, 0],
+        color: '#335fd6'
       },
       label: { show: true, position: 'right', color: p.label, fontSize: c ? 10 : 12, padding: [0, 0, 0, 6] }
     }]
@@ -379,7 +382,7 @@ function buildType(types) {
       name: '类型', type: 'pie',
       radius: c ? ['36%', '60%'] : ['40%', '66%'],
       center: c ? ['50%', '50%'] : ['50%', '46%'],
-      itemStyle: { borderRadius: 8, borderColor: p.sectorBorder, borderWidth: 2 },
+      itemStyle: { borderRadius: 6, borderColor: p.sectorBorder, borderWidth: 2 },
       label: c
         ? { show: false }
         : { show: true, formatter: '{b}\n{d}%', color: p.label, fontSize: 11 },
@@ -400,6 +403,33 @@ onMounted(loadAll)
   gap: 16px;
 
   > * { min-width: 0; }
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ink-1);
+}
+
+.section-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.section-meta {
+  font-size: 11.5px;
+  color: var(--ink-3);
 }
 
 .stat-grid {
@@ -442,11 +472,12 @@ onMounted(loadAll)
 }
 
 .chart-chip {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--ink-3);
-  background: rgba(91, 140, 255, 0.1);
-  padding: 2px 8px;
-  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  padding: 3px 9px;
+  border-radius: 6px;
   white-space: nowrap;
 }
 

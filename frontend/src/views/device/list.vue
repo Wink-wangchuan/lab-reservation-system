@@ -1,23 +1,27 @@
 <template>
   <div class="page-container">
-    <div class="glass-card">
-      <div class="toolbar">
-        <div class="page-title">
-          <el-icon><Monitor /></el-icon>
-          设备台账
-        </div>
-        <div class="toolbar-right">
-          <el-input v-model="query.keyword" placeholder="搜索名称/编码" clearable style="width: 180px" @keyup.enter="load" @clear="load" />
-          <el-select v-model="query.labId" placeholder="所属实验室" clearable style="width: 160px" @change="load">
-            <el-option v-for="l in labs" :key="l.id" :label="l.labName" :value="l.id" />
-          </el-select>
-          <el-select v-model="query.faultStatus" placeholder="故障状态" clearable style="width: 130px" @change="load">
-            <el-option label="正常" :value="0" />
-            <el-option label="故障" :value="1" />
-          </el-select>
-          <el-button type="primary" @click="load"><el-icon><Search /></el-icon> 查询</el-button>
-          <el-button type="primary" @click="openEdit()"><el-icon><Plus /></el-icon> 新增设备配置</el-button>
-        </div>
+    <header class="workspace-header">
+      <div class="workspace-header__main">
+        <p class="workspace-eyebrow">资源管理</p>
+        <h1 class="page-title">设备台账</h1>
+        <p class="page-desc">按实验室设备配置登记，用于报修、维保与驾驶舱统计。</p>
+      </div>
+      <div class="workspace-header__actions">
+        <el-button type="primary" @click="openEdit()"><el-icon><Plus /></el-icon> 新增设备配置</el-button>
+      </div>
+    </header>
+
+    <div class="panel records-panel">
+      <div class="workspace-filters" role="group" aria-label="筛选与查询">
+        <el-input v-model="query.keyword" placeholder="搜索名称/编码" clearable style="width: 180px" @keyup.enter="load" @clear="load" />
+        <el-select v-model="query.labId" placeholder="所属实验室" clearable style="width: 160px" @change="load">
+          <el-option v-for="l in labs" :key="l.id" :label="l.labName" :value="l.id" />
+        </el-select>
+        <el-select v-model="query.faultStatus" placeholder="故障状态" clearable style="width: 130px" @change="load">
+          <el-option label="正常" :value="0" />
+          <el-option label="故障" :value="1" />
+        </el-select>
+        <el-button type="primary" plain @click="load"><el-icon><Search /></el-icon> 查询</el-button>
       </div>
 
       <el-table v-if="!isMobile" v-loading="loading" :data="records" stripe border>

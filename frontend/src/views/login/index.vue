@@ -1,5 +1,5 @@
 <template>
-  <AuthShell title="智慧实验室预约管理系统" subtitle="LabWise Reservation System · 登录">
+  <AuthShell title="登录" subtitle="使用你的 LabWise 账号继续">
     <el-tabs v-model="activeTab" class="auth-tabs" stretch>
       <!-- 密码登录 -->
       <el-tab-pane label="密码登录" name="password">
@@ -7,13 +7,14 @@
           ref="pwdFormRef"
           :model="pwdForm"
           :rules="pwdRules"
+          label-position="top"
           size="large"
           @keyup.enter="onPasswordLogin"
         >
-          <el-form-item prop="username">
+          <el-form-item label="用户名" prop="username">
             <el-input v-model="pwdForm.username" placeholder="请输入用户名" prefix-icon="User" />
           </el-form-item>
-          <el-form-item prop="password">
+          <el-form-item label="密码" prop="password">
             <el-input
               v-model="pwdForm.password"
               type="password"
@@ -27,7 +28,7 @@
             <span class="remember-tip">只记住用户名，密码仍需手动输入</span>
           </el-form-item>
           <el-button class="submit-btn" type="primary" :loading="loading" @click="onPasswordLogin">
-            {{ loading ? '登录中...' : '登 录' }}
+            {{ loading ? '登录中...' : '登录' }}
           </el-button>
         </el-form>
       </el-tab-pane>
@@ -38,13 +39,14 @@
           ref="codeFormRef"
           :model="codeForm"
           :rules="codeRules"
+          label-position="top"
           size="large"
           @keyup.enter="onCodeLogin"
         >
-          <el-form-item prop="account">
+          <el-form-item label="用户名或手机号" prop="account">
             <el-input v-model="codeForm.account" placeholder="用户名 / 手机号" prefix-icon="User" />
           </el-form-item>
-          <el-form-item prop="code">
+          <el-form-item label="验证码" prop="code">
             <div class="code-row">
               <el-input
                 v-model="codeForm.code"
@@ -58,7 +60,7 @@
             </div>
           </el-form-item>
           <el-button class="submit-btn" type="primary" :loading="loading" @click="onCodeLogin">
-            {{ loading ? '登录中...' : '登 录' }}
+            {{ loading ? '登录中...' : '登录' }}
           </el-button>
         </el-form>
       </el-tab-pane>
@@ -196,17 +198,17 @@ watch(activeTab, () => {
 <style scoped lang="scss">
 .auth-tabs {
   :deep(.el-tabs__header) {
-    margin-bottom: 18px;
+    margin-bottom: 20px;
   }
 
   :deep(.el-tabs__item) {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
     color: var(--ink-3);
   }
 
   :deep(.el-tabs__item.is-active) {
-    color: var(--accent);
+    color: var(--primary);
   }
 }
 
@@ -229,14 +231,14 @@ watch(activeTab, () => {
 .submit-btn {
   width: 100%;
   height: 44px;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
-  letter-spacing: 4px;
-  border-radius: 12px;
+  letter-spacing: 0.02em;
+  border-radius: 8px;
   margin-top: 4px;
   background: var(--accent-gradient);
   border: none;
-  box-shadow: 0 8px 20px rgba(91, 140, 255, 0.4);
+  box-shadow: 0 6px 16px rgba(43, 84, 196, 0.22);
 }
 
 .remember-item {
@@ -252,11 +254,11 @@ watch(activeTab, () => {
   margin-left: 8px;
   font-size: 12px;
   color: var(--ink-3);
-  opacity: 0.7;
+  opacity: 0.8;
 }
 
 .link {
-  color: var(--accent);
+  color: var(--primary);
   cursor: pointer;
   transition: opacity 0.2s;
 
