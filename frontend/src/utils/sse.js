@@ -1,4 +1,5 @@
 import { getToken } from './auth'
+import { API_BASE } from './apiBase'
 
 /**
  * AI 流式对话客户端
@@ -15,8 +16,6 @@ import { getToken } from './auth'
  *       要能识别并按统一 Result 结构取错误信息</li>
  * </ol>
  */
-
-const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 
 /**
  * 发起一次流式对话

@@ -1,28 +1,27 @@
 import axios from 'axios'
 import router from '@/router'
 import { getToken, removeToken } from './auth'
+import { API_BASE } from './apiBase'
 
 // 统一 HTTP 客户端
-// baseURL 优先取构建期注入的 VITE_API_BASE（生产：前端 21031、后端 21030 分离部署时直连后端）；
-// 未配置时回退 /api，走开发环境 Vite 代理
+// 接口地址按当前访问来源自动解析：tailnet 直连走 21030，域名访问走同源 /api
 const service = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE || '/api',
+  baseURL: API_BASE,
   timeout: 20000
 })
 
 /**
  * 把后端返回的站内资源路径（如 /api/profile/avatar/1）解析为可直接访问的地址
  *
- * <p><img>/<el-avatar> 不会走 axios 的 baseURL，生产环境前后端分端口部署时
- * 必须以 VITE_API_BASE 的 origin 拼接，否则请求会打到前端静态服务上。</p>
+ * <p><img>/<el-avatar> 不会走 axios 的 baseURL。当接口是绝对地址时
+ * 需要把路径拼到同一个 origin 上；同源访问时保持相对路径即可。</p>
  */
 export function resolveAssetUrl(path) {
   if (!path) return ''
   // 外链、data URI、blob 原样返回
   if (/^(https?:)?\/\//i.test(path) || /^(data|blob):/i.test(path)) return path
-  const base = import.meta.env.VITE_API_BASE || '/api'
-  if (/^https?:\/\//i.test(base)) {
-    const origin = new URL(base).origin
+  if (/^https?:\/\//i.test(API_BASE)) {
+    const origin = new URL(API_BASE).origin
     if (path.startsWith('/api/')) return origin + path
     return `${origin}/api${path.startsWith('/') ? path : `/${path}`}`
   }

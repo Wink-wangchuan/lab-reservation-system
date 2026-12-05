@@ -1,4 +1,5 @@
 import { getToken } from './auth'
+import { API_BASE } from './apiBase'
 
 // 基于 fetch 的 SSE 客户端
 // EventSource 无法自定义请求头，JWT 只能塞进 URL（会被网关/日志记录），
@@ -14,7 +15,7 @@ const RETRY_DELAY_MS = 5000
  * @returns {{ close: () => void }}
  */
 export function openNoticeStream({ onNotice, onOpen } = {}) {
-  const base = import.meta.env.VITE_API_BASE || '/api'
+  const base = API_BASE
   let stopped = false
   let controller = null
   let retryTimer = null
