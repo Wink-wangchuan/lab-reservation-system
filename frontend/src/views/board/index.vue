@@ -277,11 +277,11 @@ onBeforeUnmount(() => {
   background: var(--accent-gradient);
 }
 
-.lab-card[data-status='IN_USE'] .lab-badge { background: linear-gradient(135deg, #ff6b81, #ff8a5c); }
-.lab-card[data-status='RESERVED'] .lab-badge { background: linear-gradient(135deg, #f7a35c, #ffb84d); }
-.lab-card[data-status='IDLE'] .lab-badge { background: linear-gradient(135deg, #22c1c3, #35e0a1); }
-.lab-card[data-status='LOCKED'] .lab-badge { background: linear-gradient(135deg, #8f6bff, #c46bff); }
-.lab-card[data-status='CLOSED'] .lab-badge { background: linear-gradient(135deg, #8a94b8, #a7b0cc); }
+.lab-card[data-status='IN_USE'] .lab-badge { background: var(--warning); }
+.lab-card[data-status='RESERVED'] .lab-badge { background: var(--primary); }
+.lab-card[data-status='IDLE'] .lab-badge { background: var(--success); }
+.lab-card[data-status='LOCKED'] .lab-badge { background: #6b4fd8; }
+.lab-card[data-status='CLOSED'] .lab-badge { background: var(--info); }
 
 // 未来预约提示：空闲卡片但近期有预约时的高亮条，避免被误认为「完全无预约」
 .upcoming-flag {

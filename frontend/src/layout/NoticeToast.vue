@@ -162,15 +162,15 @@ onBeforeUnmount(() => {
   bottom: 8px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: linear-gradient(180deg, #8f6bff, #5b8cff);
+  background: var(--primary);
 }
 
 .type-RESERVATION .notice-toast__accent {
-  background: linear-gradient(180deg, #5b8cff, #35b3e0);
+  background: var(--primary);
 }
 
 .type-REPAIR .notice-toast__accent {
-  background: linear-gradient(180deg, #ff8a5c, #ff4d6d);
+  background: var(--danger);
 }
 
 .notice-toast__icon {
@@ -179,19 +179,19 @@ onBeforeUnmount(() => {
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
-  color: #fff;
-  background: linear-gradient(135deg, #8f6bff, #5b8cff);
-  box-shadow: 0 6px 14px rgba(91, 140, 255, 0.28);
+  border-radius: 9px;
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .type-RESERVATION .notice-toast__icon {
-  background: linear-gradient(135deg, #5b8cff, #35b3e0);
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .type-REPAIR .notice-toast__icon {
-  background: linear-gradient(135deg, #ff8a5c, #ff4d6d);
-  box-shadow: 0 6px 14px rgba(255, 110, 110, 0.26);
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .notice-toast__body {

@@ -300,7 +300,7 @@ onMounted(load)
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #ff5c7a;
+      background: var(--danger);
       margin-right: 7px;
       vertical-align: middle;
     }
@@ -310,17 +310,17 @@ onMounted(load)
 .msg-icon {
   width: 40px;
   height: 40px;
-  border-radius: 13px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--primary);
+  background: var(--primary-soft);
   flex-shrink: 0;
-  background: linear-gradient(135deg, #5b8cff, #7a5bff);
 
-  &.type-RESERVATION { background: linear-gradient(135deg, #5b8cff, #35b3e0); }
-  &.type-REPAIR { background: linear-gradient(135deg, #ff8a5c, #ff4d6d); }
-  &.type-SYSTEM { background: linear-gradient(135deg, #22c1c3, #35e0a1); }
+  &.type-RESERVATION { color: var(--primary); background: var(--primary-soft); }
+  &.type-REPAIR { color: var(--danger); background: var(--danger-bg); }
+  &.type-SYSTEM { color: var(--success); background: var(--success-bg); }
 }
 
 .msg-body {

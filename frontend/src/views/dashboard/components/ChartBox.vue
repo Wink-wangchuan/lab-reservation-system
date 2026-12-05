@@ -20,7 +20,7 @@ const props = defineProps({
   title: String,
   option: { type: Object, required: true },
   height: { type: String, default: '300px' },
-  color: { type: String, default: '#5b8cff' }
+  color: { type: String, default: '#335fd6' }
 })
 
 const chartRef = ref(null)

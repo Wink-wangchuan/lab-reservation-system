@@ -463,7 +463,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 24px rgba(91, 140, 255, 0.35);
+  box-shadow: 0 8px 20px rgba(43, 84, 196, 0.22);
   margin-bottom: 6px;
 }
 
@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
   padding: 0;
   cursor: pointer;
   font-size: 12px;
-  color: var(--brand, #5b8cff);
+  color: var(--primary);
   opacity: 0.85;
   transition: opacity 0.2s ease;
 
@@ -518,7 +518,7 @@ onBeforeUnmount(() => {
 
   &:hover {
     color: var(--accent);
-    border-color: rgba(91, 140, 255, 0.4);
+    border-color: rgba(51, 95, 214, 0.35);
     transform: translateY(-1px);
   }
 }
@@ -534,7 +534,7 @@ onBeforeUnmount(() => {
     flex-direction: row-reverse;
 
     .bubble {
-      background: var(--accent-gradient);
+      background: var(--primary);
       color: #fff;
       border-color: transparent;
       border-top-right-radius: 6px;
@@ -562,7 +562,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   color: #fff;
-  background: linear-gradient(135deg, #8f6bff, #c46bff);
+  background: var(--primary);
 
   .msg.user & {
     // 用户气泡用本人真实头像：外层只占位，圆角与底色交给 el-avatar
@@ -570,7 +570,7 @@ onBeforeUnmount(() => {
 
     :deep(.el-avatar) {
       border-radius: 50%;
-      background: linear-gradient(135deg, #5b8cff, #35b3e0);
+      background: var(--primary);
       font-size: 14px;
       font-weight: 600;
     }
