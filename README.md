@@ -825,6 +825,7 @@ gradlew.bat assembleRelease     # 需要 ANDROID_HOME 与 JDK 17+
 | v4.3 | 登录态与记住我调整 | 取消「7 天免登录」：令牌统一存 `sessionStorage`（关闭浏览器即退出），JWT 固定 8 小时；「记住我」改为仅记住账号密码并在登录页自动填充（Base64 编码存储）；空闲超时统一为 1 小时；同步知识库 30111（`upgrade_v4.3.sql`） |
 | v4.4 | 客户端打包 | 新增 Electron 桌面客户端（NSIS 安装包，首启强制用户协议、连接失败错误页、菜单可复查协议）与 Android WebView APK（原生协议页、明文 http、release 签名）；协议文本 EXE/APK 共用 `desktop/eula.html` |
 | v4.5 | 应用内更新 | 客户端统一 4.5.0 版本：启动自动检查 + 手动检查、服务器托管版本清单与安装包、GitHub Releases 兜底、SHA-256 校验、可稍后/忽略；Android 下载后调起系统安装器 |
+| v5.0 | 业务完善与大版本 | 新增设备维保台账（维保类型/下次维保日期/到期与逾期提醒）、头像本地上传（JPG/PNG/WEBP，2MB 限制）、登录日志审计（成功/失败/IP/UA）、在线用户与强制下线；同步完成归档定时任务修复、断连日志治理、日志压缩轮转、驾驶舱图表懒加载与管理员菜单分组折叠 |
 
 各版本的详细改动与踩坑记录见 `deploy/tailnet/README.md`。
 
