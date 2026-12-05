@@ -4,7 +4,7 @@
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
-    "url": "http://100.96.0.100:21031",
+    "url": "https://lab.nebulark.me",
     "cleartext": true
   },
   "android": {
