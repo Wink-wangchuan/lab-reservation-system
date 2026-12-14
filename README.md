@@ -53,6 +53,14 @@
 
 ## 界面预览
 
+### 全流程演示（1 分 17 秒）
+
+[![LabWise 全流程演示](docs/demo/labwise-demo-cover.png)](docs/demo/labwise-demo.mp4)
+
+> 录屏取自线上环境，路线为登录 → 数据驾驶舱 → 实时占用看板 → 预约管理 → 实验室与设备 → AI 助手。点击封面播放。
+
+### 界面截图
+
 > 截图取自实际运行的演示环境 `https://lab.nebulark.me`，非设计稿。点击图片可查看原图。
 
 | 登录 | 数据驾驶舱 |
