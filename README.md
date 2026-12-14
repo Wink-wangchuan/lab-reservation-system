@@ -1,6 +1,11 @@
 # 智慧实验室预约管理系统 · LabWise
 
-面向高校实验室的预约与运行管理平台，覆盖 **预约申请 → 审批 → 签到核销 → 设备报修** 的完整业务闭环，并提供实时占用看板、数据驾驶舱与内置 AI 助手。
+面向高校实验室的预约与运行管理平台，覆盖 **预约申请 → 审批 → 签到核销 → 设备报修 → 设备维保** 的完整业务闭环，并提供实时占用看板、数据驾驶舱、登录审计与内置 AI 助手。
+
+**在线访问**：[https://lab.nebulark.me](https://lab.nebulark.me)（HTTPS，Cloudflare Tunnel）；内网仍可通过 `http://100.96.0.100:21031` 访问。
+
+![Version](https://img.shields.io/badge/version-4.6.11-335FD6)
+![Release](https://img.shields.io/github/v/release/Wink-wangchuan/lab-reservation-system?color=335FD6)
 
 ![Java](https://img.shields.io/badge/Java-25-007396?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.0-6DB33F?logo=springboot&logoColor=white)
@@ -48,7 +53,7 @@
 
 ## 界面预览
 
-> 截图取自实际运行的演示环境（内网 `http://100.96.0.100:21031`），非设计稿。点击图片可查看原图。
+> 截图取自实际运行的演示环境 `https://lab.nebulark.me`，非设计稿。点击图片可查看原图。
 
 | 登录 | 数据驾驶舱 |
 | --- | --- |
@@ -57,12 +62,16 @@
 | ![实时占用看板](docs/screenshots/03-board.png) | ![预约管理](docs/screenshots/04-reservation-list.png) |
 | **实验室管理** | **设备台账** |
 | ![实验室管理](docs/screenshots/05-lab-info.png) | ![设备台账](docs/screenshots/06-device-list.png) |
-| **报修闭环** | **AI 助手** |
-| ![报修闭环](docs/screenshots/07-device-repair.png) | ![AI 助手](docs/screenshots/08-ai-assistant.png) |
-| **用户管理** | **移动端（预约管理）** |
-| ![用户管理](docs/screenshots/09-system-user.png) | ![移动端预约管理](docs/screenshots/10-mobile-reservation-list.png) |
+| **设备维保** | **报修闭环** |
+| ![设备维保](docs/screenshots/11-device-maintenance.png) | ![报修闭环](docs/screenshots/07-device-repair.png) |
+| **登录日志** | **在线用户** |
+| ![登录日志](docs/screenshots/12-system-loginlog.png) | ![在线用户](docs/screenshots/13-system-online.png) |
+| **AI 助手** | **个人中心（头像上传）** |
+| ![AI 助手](docs/screenshots/08-ai-assistant.png) | ![个人中心](docs/screenshots/14-profile.png) |
+| **移动端（数据驾驶舱）** | **移动端（预约管理）** |
+| <img src="docs/screenshots/15-mobile-dashboard.png" width="300" alt="移动端数据驾驶舱" /> | <img src="docs/screenshots/10-mobile-reservation-list.png" width="300" alt="移动端预约管理" /> |
 
-▶ [观看功能演示视频（约 30 秒，WebM）](docs/demo/labwise-demo.webm)
+> 新版「精密工作台」界面：深色通栏侧栏 + 白色工作区，桌面端与 Android 客户端打开后加载同一套线上界面。
 
 ---
 
@@ -79,7 +88,7 @@
 | 我的签到 | 查看本人核销码、签到记录，支持签退 |
 | 设备报修 | 选择故障设备提交报修，跟踪受理 / 维修 / 完成进度 |
 | 消息中心 | 接收预约、报修、账号三类站内通知，未读红点提醒 |
-| 个人中心 | 维护资料、头像与密码，查看个人统计 |
+| 个人中心 | 维护资料与密码、上传头像（JPG / PNG / WEBP，≤ 2 MB），查看个人预约、报修与消息统计 |
 
 ### 面向教师（额外）
 
@@ -99,11 +108,18 @@
 | 开放时段配置 | 按星期（周一至周日）为每间实验室配置可预约时段与人数上限 |
 | 闭馆日历 | 按日期区间停用实验室（全部或指定），用于节假日、考试周与临时维护，优先级高于星期配置 |
 | 设备台账 | 维护设备编号、型号、数量、价格、运行状态与故障状态 |
+| 设备维保台账 | 登记维保类型、维保日期、下次维保日期、维保人、费用与结果；概览卡展示 30 天内到期、已逾期与本月已维保数量，支持只看即将到期 |
 | 报修闭环 | 受理报修、填写处理意见、完成闭环 |
 | 预约管理 | 全量预约查询、审批、导出 Excel |
 | 用户管理 | 注册审核、启用/禁用、重置密码、分配角色 |
 | 角色与权限 | 角色维护、权限树分配 |
 | 操作日志 | AOP 记录操作人、请求参数、耗时与结果 |
+| 登录日志 | 审计密码 / 验证码登录的成功与失败，记录 IP、客户端、失败原因，支持按账号、结果与时间筛选 |
+| 在线用户 | Redis 维护在线状态（最近活跃、IP、客户端），支持强制下线，被踢令牌立即失效 |
+| AI 知识库 | 维护知识条目（分类、关键词、优先级、启停），为 AI 回答提供业务依据 |
+| 系统设置 | 维护维护模式、公告横幅、定时任务开关与外部通知等运行参数 |
+| 系统公告 | 发布 / 下线公告，支持级别与生效时间，登录后顶部横幅展示 |
+| 数据权限 | 按用户分配可见实验室范围 |
 | 数据驾驶舱 | 总量指标、热门实验室、预约趋势、状态分布、类型分布；新增履约质量指标（通过率 / 驳回率 / 爽约率 / 平均审批时长） |
 | 使用率报表 | 一键导出最近 7/30/90 天的三页 Excel：实验室使用率、时段热度、审批绩效 |
 | 定时任务开关 | 自动完成、开始前提醒、签到归档、候补递补、日志清理均可按环境独立开关 |
@@ -123,9 +139,10 @@
 
 | 功能 | 说明 |
 | --- | --- |
+| 访问方式 | 支持 HTTPS 域名（`https://lab.nebulark.me`）与 tailnet 内网双入口，前端按访问来源自动解析接口地址，桌面端与 Android 默认域名 |
 | 顶栏时钟与天气 | 实时日期时间；右侧显示和风天气实况（自动定位，拒绝授权/无法定位时回落广州） |
 | 消息主动推送 | 新站内消息触发浏览器系统通知，点击直达消息中心；未授权通知权限时改用右下角卡片浮层（类型图标与配色、正文两行截断、悬停暂停自动关闭、最多 3 张，移动端贴底通栏） |
-| 深色 / 浅色主题 | iOS 风格雾透玻璃质感，主题偏好本地持久化 |
+| 深色 / 浅色主题 | 深色侧栏 + 白色工作区的新版视觉，主题偏好本地持久化 |
 
 > 天气由后端代理和风天气接口，**API Key 只存在于服务器环境变量**，前端拿不到；
 > 实况按经纬度在 Redis 缓存 10 分钟，刷新页面不会反复消耗接口配额。
@@ -187,7 +204,7 @@ flowchart TB
     end
 
     subgraph Data["数据层"]
-        G[("MySQL<br/>17 张表")]
+        G[("MySQL<br/>19 张核心表")]
         H[("Redis<br/>缓存与验证码与会话")]
     end
 
@@ -233,7 +250,7 @@ flowchart TB
 mysql -uroot -p < sql/mysql.sql
 ```
 
-脚本会创建 `lab_reservation` 库、全部表结构与种子数据（4 角色、52 项权限、6 个账号、16 间实验室、416 条开放时段、设备台账）。脚本可重复执行。
+脚本会创建 `lab_reservation` 库、全部表结构与种子数据（4 个角色、完整权限树、6 个账号、16 间实验室、416 条开放时段、设备台账）。脚本可重复执行。
 
 已初始化过旧版本的库，按版本号依次执行增量脚本：
 
@@ -303,7 +320,8 @@ node scripts/doc-check.mjs   # 文档一致性：表数量 / 知识条目数 / �
 
 格式化：`npm run format`（Prettier 配置见 `frontend/.prettierrc.json`）。
 
-> 生产环境接口地址由构建期变量 `VITE_API_BASE` 注入，见 `frontend/.env.production`。
+> 生产环境接口地址不再写死：前端按访问来源自动解析（域名同源 `/api`，tailnet 直连 `21031` 时走同主机 `21030`）。
+> 如需固定独立 API 域名，仍可在构建期设置 `VITE_API_BASE` 覆盖。
 
 ---
 
@@ -519,7 +537,7 @@ flowchart LR
 
 ## 数据库设计
 
-共 17 张表（16 张业务表 + 1 张 AI 知识库表），全部使用 InnoDB + utf8mb4。
+共 19 张表（18 张业务与系统表 + 1 张 AI 知识库表），全部使用 InnoDB + utf8mb4。
 
 | 表名 | 说明 | 关键字段 |
 | --- | --- | --- |
@@ -533,13 +551,17 @@ flowchart LR
 | `lab_reservation` | 预约单 | `reservation_no` 唯一、状态、驳回/取消原因、`complete_time` |
 | `lab_approval` | 审批流水 | 审批人、动作、意见、时间（预留多级审批） |
 | `device` | 设备台账 | `device_code` 唯一、`status`、`fault_status`、`quantity` |
-| `device_repair` | 报修单 | 状态机 PENDING → REPAIRING → COMPLETED |
+| `device_repair` | 报修单 | 状态机 PENDING → REPAIRING → COMPLETED，含 SLA 优先级与预计完成时间 |
+| `device_maintenance` | 设备维保记录 | 设备、维保类型、维保日期、下次维保日期、维保人、费用、结果 |
+| `sys_login_log` | 登录日志 | 账号、用户、IP、UA、成功/失败、说明、登录时间 |
 | `lab_checkin` | 签到核销 | `checkin_code` 6 位唯一、签到/签退时间、核销人 |
 | `lab_closure` | 闭馆日历 | `lab_id`（0 表示全部）、起止日期、原因 |
 | `lab_waitlist` | 候补队列 | 实验室、日期时段、人数、状态 WAITING/PROMOTED/CANCELLED/EXPIRED |
 | `sys_notice` | 站内消息 | 类型 SYSTEM / RESERVATION / REPAIR、`read_flag` |
 | `sys_oper_log` | 操作日志 | 操作人、IP、参数、耗时、异常信息 |
 | `ai_knowledge` | AI 知识库 | `category`、`keywords`、`content`、`priority`、`status` |
+
+> V4.6 迁移还会创建 3 张扩展表：`sys_config`（系统设置）、`sys_announcement`（系统公告）、`sys_user_lab`（按用户限定可见实验室）；生产库由 Flyway 自动创建，`sql/mysql.sql` 保持 19 张核心表。
 
 **通用约定**：业务实体统一继承 `BaseEntity`，含雪花主键、`deleted` 逻辑删除、`create_time` / `update_time` 自动填充。新增表若缺少这三列，逻辑删除会直接报 500。
 
@@ -554,9 +576,9 @@ lab-reservation-system/
 │   ├── common/         统一响应、分页、基础实体、错误码
 │   ├── config/         安全、Redis、MyBatis-Plus、Jackson、AI、天气、Knife4j
 │   ├── constant/       Redis Key 常量集中管理
-│   ├── controller/     16 个 REST 控制器
+│   ├── controller/     26 个 REST 控制器
 │   ├── dto/            请求参数对象（含校验注解）
-│   ├── entity/         15 个数据库实体
+│   ├── entity/         22 个数据库实体
 │   ├── enums/          预约/签到/报修状态机、消息类型
 │   ├── exception/      业务异常、全局异常处理、AI 流中止信号
 │   ├── mapper/         MyBatis-Plus Mapper + 自定义查询
@@ -576,9 +598,9 @@ lab-reservation-system/
 │   ├── src/router/             路由与守卫
 │   ├── src/store/              Pinia 用户状态
 │   ├── src/styles/             全局样式与主题变量
-│   ├── src/utils/              请求、SSE、主题、图表、倒计时
-│   └── src/views/              20 个页面 + 4 个看板组件（登录、驾驶舱、预约、签到、报修、AI…）
-├── sql/                        建库脚本 + 15 个增量升级脚本
+│   ├── src/utils/              请求、SSE、主题、图表、倒计时、接口地址解析
+│   └── src/views/              33 个页面（登录、驾驶舱、预约、签到、报修、维保、系统管理…）
+├── sql/                        建库脚本 + 24 个增量升级脚本
 ├── postman/                    Postman 接口测试集合与环境变量
 ├── deploy/tailnet/             systemd 单元、静态服务脚本、部署说明
 └── pom.xml
@@ -599,18 +621,27 @@ lab-reservation-system/
 | 模块 | 前缀 | 主要端点 |
 | --- | --- | --- |
 | 认证 | `/auth` | 登录、验证码登录、注册、找回密码、用户信息 |
-| 个人中心 | `/profile` | 资料查询/更新、修改密码、个人统计 |
-| 实验室 | `/lab` | 分页、增删改、下拉选项 |
-| 开放时段 | `/lab/slot` | 按实验室与星期查询、批量配置 |
-| 预约 | `/reservation` | 提交、取消、分页、审批、详情、导出 Excel |
+| 个人中心 | `/profile` | 资料查询/更新、修改密码、个人统计、头像上传与读取 |
+| 实验室 | `/lab` `/lab/schedule` | 分页、增删改、下拉选项、实验室周日程 |
+| 开放时段与闭馆 | `/lab/slot` | 按实验室查询、批量配置、可预约时段、闭馆日历 |
+| 预约 | `/reservation` | 提交、取消、改期、分页、审批、详情、导出 Excel |
 | 签到核销 | `/checkin` | 我的签到、核销码、核销、签退、全量分页 |
 | 设备 | `/device` | 台账分页、增删改 |
+| 设备维保 | `/device/maintenance` | 维保记录分页、新增、修改、删除、到期统计 |
 | 报修 | `/repair` | 提交、受理、完成、取消、我的报修、设备选项 |
 | 消息 | `/notice` | 我的消息、未读数、发送、批量已读 |
 | 统计 | `/stats` | 概览、趋势、分布、热门、实时看板、看板汇总 |
 | 天气 | `/weather` | 当前实况（后端代理和风天气，Key 不下发前端） |
-| 系统管理 | `/user` `/role` `/permission` `/operlog` | 用户、角色、权限树、操作日志 |
-| AI 助手 | `/ai` | 流式对话（SSE）、会话历史、清空会话 |
+| 用户与权限 | `/user` `/role` `/permission` | 用户、角色、权限树 |
+| 操作日志 | `/oper-log` | 操作审计分页与详情 |
+| 登录日志 | `/system/login-log` | 登录成功/失败审计与筛选 |
+| 在线用户 | `/system/online-user` | 在线列表、强制下线 |
+| 系统设置与公告 | `/system/config` `/system/announcement` | 运行参数、公告发布与门户横幅 |
+| 数据权限 | `/system/data-scope` | 用户可见实验室范围 |
+| 门户 | `/portal` | 公告与维护状态（匿名） |
+| 客户端更新 | `/app` | 版本清单、安装包下载 |
+| AI 助手 | `/ai` `/knowledge` | 流式对话（SSE）、会话历史、知识库维护 |
+| 健康检查 | `/health` | 数据库与 Redis 健康状态（匿名） |
 
 完整参数与响应示例见 Knife4j 文档：`/doc.html`。
 
@@ -628,7 +659,7 @@ lab-reservation-system/
 覆盖范围：认证、个人中心、驾驶舱统计与天气、实验室与开放时段、设备台账、预约、签到、报修、消息、系统管理，以及安全回归（未认证 401、伪造 JWT 401、越权 40300、CORS 白名单、接口文档不泄露）。
 
 ```bash
-# 方式一：Postman Desktop（后端仅内网可达，需用桌面 Agent 执行）
+# 方式一：Postman Desktop（后端可通过域名或内网访问，建议用桌面 Agent 执行）
 # 导入两个 JSON → 选择环境「LabWise 本地/tailnet」→ Run collection
 
 # 方式二：命令行
@@ -644,6 +675,9 @@ npx newman run postman/LabWise-API.postman_collection.json \
 ## 部署
 
 `deploy/tailnet/` 提供了在无 root 权限的内网服务器上以 **systemd user 服务**运行的一整套配置：
+
+> 线上入口为 `https://lab.nebulark.me`（Cloudflare Tunnel 转发到 `100.96.0.100:21031` 前端与 `21030` 后端）。
+> 域名与 tailnet 内网双入口共用同一份产物，前端自动解析接口地址，后端 CORS 白名单已放行域名。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -745,7 +779,7 @@ zcat ~/lab-backup/lab_reservation_YYYYmmdd_HHMM.sql.gz | mysql -uroot -p lab_res
 
 ### Windows 安装包（EXE）
 
-- 产物：`release/LabWise-Setup-4.5.0.exe`（NSIS，按用户安装，可自选目录，创建桌面与开始菜单快捷方式）
+- 产物：`release/LabWise-Setup-4.6.11.exe`（NSIS，按用户安装，可自选目录，创建桌面与开始菜单快捷方式）
 - 首次启动强制展示《用户协议与隐私说明》，必须勾选同意才能进入；之后可在菜单「应用 → 用户协议与隐私说明」再次查看
 - 服务器地址默认 `https://lab.nebulark.me`，可用环境变量 `LABWISE_SERVER` 覆盖后重启客户端
 - 连接失败时显示本地错误页与「重新连接」按钮，不会白屏
@@ -763,9 +797,9 @@ npm run dist        # 产物输出到 ../release
 
 ### Android APK
 
-- 产物：`release/LabWise-4.5.0.apk`（release 签名，`minSdk 23 / targetSdk 35`，约 3 MB）
+- 产物：`release/LabWise-4.6.11.apk`（release 签名，`minSdk 23 / targetSdk 35`，versionCode 14，约 4 MB）
 - 首次启动为原生协议页（内容与桌面端同一份 `assets/eula.html`），同意后才进入 WebView
-- 已开启明文 http 访问（`usesCleartextTraffic=true`），无需 HTTPS 即可连接 tailnet 服务器
+- 默认通过 HTTPS 访问 `https://lab.nebulark.me`；保留明文开关以兼容内网 http 地址
 - 修改服务器地址：编辑 `mobile/capacitor.config.json` 的 `server.url`，执行 `npx cap sync android` 后重新构建
 - 构建：
 
@@ -779,7 +813,7 @@ gradlew.bat assembleRelease     # 需要 ANDROID_HOME 与 JDK 17+
 
 - 签名文件 `mobile/android/keystore.properties` 与 `*.jks` 已在 `.gitignore` 中；后续升级必须沿用同一签名，否则需要先卸载再安装
 
-### 客户端应用内更新（4.5.0+）
+### 客户端应用内更新
 
 - **入口**：启动后自动检查一次；Windows 端还可在菜单「帮助 → 检查更新…」手动触发，
   Android/Windows 均可在「个人中心 → 客户端更新」点击「检查更新」
@@ -788,7 +822,7 @@ gradlew.bat assembleRelease     # 需要 ANDROID_HOME 与 JDK 17+
 - **服务器托管**：清单与安装包放在后端工作目录的 `updates/`（`manifest.json` + exe/apk），
   接口为 `GET /api/app/update?platform=windows|android` 与 `GET /api/app/download/{platform}`，匿名可访问
 - **更新策略**：默认非强制，可「稍后提醒」或「忽略此版本」；SHA-256 校验防止下载损坏
-- **注意**：1.0.0 旧客户端没有更新模块，需要手动安装一次 4.5.0 后才能使用应用内更新
+- **注意**：4.6.10 及更早的客户端写死内网 IP，公网环境需手动安装一次 4.6.11 后才能使用域名自动更新
 - 发版时更新 `updates/manifest.json` 的 `version / fileName / size / sha256 / fallbackUrl`，
   详细步骤见 [deploy/tailnet/README.md](deploy/tailnet/README.md)
 
